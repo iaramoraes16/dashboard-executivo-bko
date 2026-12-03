@@ -1,16 +1,17 @@
 # Arquitetura técnica
 
 ## Estado atual
-Aplicação HTML autônoma em um único arquivo index.html, com CSS, JavaScript, imagens embutidas e PptxGenJS 4.0.1. O funcionamento conectado depende do runtime Claude.
+Aplicação HTML autônoma: index.html (CSS, JavaScript, imagens embutidas e PptxGenJS 4.0.1) + config.js + vendor/ (SheetJS e MSAL). Não depende do runtime Claude.
 
-Fluxo: SharePoint → conector Microsoft 365/read_resource → parser → modelo → filtro → renderização SVG e tabelas → PowerPoint.
+Fluxo: planilha .xlsx (Microsoft Graph, arquivo local ou envio) → fonte.js (SheetJS → texto por aba) → parser → modelo → filtro → renderização SVG e tabelas → PowerPoint (download do navegador).
 
 | Componente lógico | Responsabilidade |
 |---|---|
+| fonte.js | Leitura do .xlsx no navegador e conversão das abas no texto que o parser interpreta |
 | parser.js | Conversão da leitura textual da planilha em modelo estruturado |
 | charts.js | Gráficos e roscas em SVG |
 | filtro.js | Janelas históricas de seis meses e agregações |
-| app.js | Integração, atualização, estados, renderização e ações |
+| app.js | Fontes de dados (Graph, arquivo local, envio), cache, atualização, estados, renderização e ações |
 | ppt-gerador.js | Geração da apresentação a partir do modelo |
 
 Identidade: Poppins; fundo #0b2018; card #103826; destaque #38d668; borda #2e8b57; laranja #ed7d31; azul #5b9bd5. Menu lateral responsivo e modo apresentação.

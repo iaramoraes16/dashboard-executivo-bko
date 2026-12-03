@@ -1,5 +1,14 @@
 # Histórico de alterações
 
+## 2026-12-03 — Painel independente do Claude (develop)
+- Removida a dependência de `window.claude` (conector Microsoft 365 e downloads).
+- Nova leitura da planilha no navegador (SheetJS): botão Carregar planilha, arrastar e soltar, e arquivo local lembrado com releitura automática no Chrome/Edge.
+- Leitura direta do SharePoint pelo Microsoft Graph, opcional, ativada por `config.js` (depende de registro de aplicativo pela TI; não testada).
+- Última leitura guardada no navegador para abertura imediata.
+- PowerPoint baixado direto pelo navegador.
+- Regras de negócio, parser, filtro, gráficos e layout do PowerPoint inalterados.
+- Validado com a planilha real (lida em 03/12/2026): parser sem avisos, 9 seções, filtro de semestre e PowerPoint gerados. Teste automatizado com planilha sintética em `tests/fonte.test.js`.
+
 ## 2026-11-26 — Estruturação inicial (develop)
 - Importação do HTML original já realizada na main pelo responsável.
 - Criação da branch develop a partir da main.

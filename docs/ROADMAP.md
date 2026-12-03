@@ -6,8 +6,9 @@
 - [ ] Autorizar e validar acesso Claude ao GitHub.
 - [ ] Conferir integridade do código e inventário completo dos KPIs.
 - [ ] Conciliar valores com Controle de Contratos.xlsx e validar histórico.
-- [ ] Criar testes do parser, agregações, filtros e exportação.
-- [ ] Projetar integração Microsoft 365 independente do Claude com TI.
+- [ ] Criar testes do parser, agregações, filtros e exportação (iniciado: tests/fonte.test.js).
+- [x] Remover dependência do Claude (leitura do .xlsx no navegador, download nativo do PowerPoint).
+- [ ] Validar com a TI o registro de aplicativo para leitura direta pelo Microsoft Graph.
 - [ ] Definir homologação e publicação privada.
 - [ ] Modularizar código apenas após testes de regressão.
 
