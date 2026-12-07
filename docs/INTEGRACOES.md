@@ -19,4 +19,4 @@ Nenhum segredo no repositório: `clientId`, `tenantId`, `driveId` e `itemId` sã
 - SheetJS 0.18.5 (última versão no npm) tem avisos de segurança para arquivos maliciosos; aqui lê apenas a planilha da própria equipe. Para atualizar, substituir `vendor/xlsx.full.min.js` pela versão 0.20.x de cdn.sheetjs.com.
 
 ## GitHub
-Repositório privado; código não equivale a hospedagem. Não habilitar Pages público nem expor base corporativa.
+Hospedagem aprovada em 07/12/2026: GitHub Pages via `.github/workflows/pages.yml` (a cada push em develop, ou manual). Publica só index.html, config.js e vendor/. A página não contém dados da planilha; eles só são lidos após o login Microsoft. Endereço esperado: https://iaramoraes16.github.io/dashboard-executivo-bko/ (é a URL de redirecionamento do registro de aplicativo). Nunca enviar planilhas ou exportações ao repositório.

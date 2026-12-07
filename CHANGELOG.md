@@ -1,5 +1,8 @@
 # Histórico de alterações
 
+## 2026-12-07 — Publicação no GitHub Pages (develop)
+- Workflow `.github/workflows/pages.yml` publica index.html, config.js e vendor/ a cada push em develop (aprovado pela responsável BKO).
+
 ## 2026-12-07 — Leitura mais robusta (develop)
 - Aba "KPIs Apresentação" encontrada mesmo com acentos em outra codificação, espaços extras ou maiúsculas diferentes.
 - Erro de arquivo errado agora mostra o nome do arquivo e as abas encontradas; arquivo protegido tem mensagem própria.

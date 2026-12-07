@@ -23,7 +23,7 @@ A última leitura fica guardada no navegador, então o painel abre na hora com o
 Para o painel ler a planilha direto do SharePoint com o login Microsoft de quem abre a página:
 1. A TI cria um **registro de aplicativo** no Microsoft Entra ID: plataforma **SPA (aplicativo de página única)**, permissão delegada do Microsoft Graph **Files.Read.All**, e URL de redirecionamento igual ao endereço onde o painel ficará hospedado.
 2. Preencha `clientId` e `tenantId` em `config.js` (não são senhas). `driveId` e `itemId` do arquivo já estão preenchidos.
-3. Hospede a pasta num endereço `https://` **privado** da empresa (ex.: servidor web interno ou Azure Static Web Apps com acesso restrito). Não use GitHub Pages público: a página e a configuração ficariam abertas a qualquer pessoa.
+3. O painel é publicado no GitHub Pages pelo workflow `.github/workflows/pages.yml` (Settings › Pages › Source = GitHub Actions), em `https://iaramoraes16.github.io/dashboard-executivo-bko/`. Use esse endereço como URL de redirecionamento (plataforma SPA) no registro do aplicativo. A página não contém dados: eles só aparecem após o login Microsoft.
 
 Com isso, o painel mostra **Entrar com Microsoft**, lê a planilha pelo Microsoft Graph, só baixa o arquivo de novo quando ele muda, e se atualiza a cada 15 minutos. Cada pessoa só vê os dados se tiver acesso ao arquivo no SharePoint.
 
