@@ -64,4 +64,14 @@ const v = FonteBKO.extrair(XLSX, XLSX.write(variante, { type: 'array', bookType:
 assert.strictEqual(ParserBKO.modelo(v.texto).ref, 'Nov/26');
 assert.strictEqual(v.textoHist, '');
 assert.throws(() => FonteBKO.extrair(XLSX, XLSX.write(outra, { type: 'array', bookType: 'xlsx' }), 'x.xlsx'), /Abas encontradas: "Planilha1"/);
+// kpis-bko.json (Office Script do Power Automate): mesmas células, valores crus + formato → mesmo modelo
+const celulas = [];
+let l0 = Infinity, c0 = Infinity;
+for (const ref of Object.keys(ws)) { if (ref[0] === '!') { continue; } const a = XLSX.utils.decode_cell(ref); l0 = Math.min(l0, a.r); c0 = Math.min(c0, a.c); }
+for (const ref of Object.keys(ws)) { if (ref[0] === '!') { continue; } const a = XLSX.utils.decode_cell(ref); const x = ws[ref]; celulas.push(x.z ? [a.r - l0, a.c - c0, x.v, x.z] : [a.r - l0, a.c - c0, x.v]); }
+const json = JSON.stringify({ formato: 'bko-kpis-1', geradoEm: '2026-12-07T12:00:00Z', abas: { 'KPIs Apresentação': { linha0: l0, coluna0: c0, celulas }, KPI_Historico: { linha0: 0, coluna0: 0, celulas: [[0, 0, 'mes'], [0, 1, 'rotulo'], [0, 2, 'env_com'], [1, 0, 46327, 'dd/mm/yyyy'], [1, 1, 'Nov/26'], [1, 2, 127]] } } });
+const j = FonteBKO.extrairJson(XLSX, json);
+igual(ParserBKO.modelo(j.texto), ParserBKO.modelo(texto), 'json e xlsx dão o mesmo modelo');
+igual(ParserBKO.historico(j.textoHist)[0].ano, 2026);
+assert.throws(() => FonteBKO.extrairJson(XLSX, '{"x":1}'), /Exportar KPIs BKO/);
 console.log('ok — fonte.js + parser.js');

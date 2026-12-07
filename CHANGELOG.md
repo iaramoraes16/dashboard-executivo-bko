@@ -1,5 +1,9 @@
 # Histórico de alterações
 
+## 2026-12-07 — Arquivo leve via Power Automate (develop)
+- Office Script `power-automate/exportar-kpis.ts` exporta só as abas KPIs Apresentação e KPI_Historico (valores + formatos) em JSON.
+- O painel aceita `kpis-bko.json` (Carregar planilha, arrastar, arquivo lembrado) e gera o mesmo modelo que o .xlsx (conferido com a planilha real e em `tests/fonte.test.js`).
+
 ## 2026-12-07 — Publicação no GitHub Pages (develop)
 - Workflow `.github/workflows/pages.yml` publica index.html, config.js e vendor/ a cada push em develop (aprovado pela responsável BKO).
 

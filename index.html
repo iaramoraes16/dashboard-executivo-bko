@@ -220,7 +220,7 @@ body.apresentacao .principal { margin-left: 0; }
   <div class="status" aria-live="polite"><span class="ponto-status" id="status-ponto"></span><span id="status-texto">Carregando…</span></div>
   <nav class="acoes" aria-label="Ações">
     <button type="button" id="btn-arquivo" class="btn" title="Carregar a planilha Controle de Contratos (.xlsx) deste computador">Carregar planilha</button>
-    <input type="file" id="entrada-arquivo" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <input type="file" id="entrada-arquivo" accept=".xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>
     <button type="button" id="btn-atualizar" class="btn">Atualizar agora</button>
     <button type="button" id="btn-ppt" class="btn btn-destaque">Gerar PowerPoint</button>
     <button type="button" id="btn-tela" class="btn">Tela cheia</button>
@@ -306,7 +306,35 @@ body.apresentacao .principal { margin-left: 0; }
     return { texto: textoAba(XLSX, wb, kpis, null, ABA_KPIS), textoHist: hist ? textoAba(XLSX, wb, hist, [0], ABA_HIST) : '' };
   }
 
-  const api = { extrair, textoAba };
+  /** Arquivo kpis-bko.json gerado pelo Office Script "Exportar KPIs BKO" (fluxo do Power Automate). */
+  function extrairJson(XLSX, json) {
+    const d = typeof json === 'string' ? JSON.parse(json) : json;
+    if (!d || d.formato !== 'bko-kpis-1' || !d.abas) { throw new Error('o arquivo .json não é o exportado pelo fluxo "Exportar KPIs BKO".'); }
+    const wb = { SheetNames: [], Sheets: {} };
+    for (const [nome, aba] of Object.entries(d.abas)) {
+      const ws = {};
+      let maxR = aba.linha0;
+      let maxC = aba.coluna0;
+      for (const [i, j, v, f] of aba.celulas || []) {
+        const r = aba.linha0 + i;
+        const c = aba.coluna0 + j;
+        maxR = Math.max(maxR, r);
+        maxC = Math.max(maxC, c);
+        const cel = typeof v === 'number' ? { t: 'n', v } : typeof v === 'boolean' ? { t: 'b', v } : { t: 's', v: String(v) };
+        if (f) { cel.z = f; }
+        if (cel.t === 'n') { try { cel.w = XLSX.SSF.format(f || 'General', v); } catch { cel.w = String(v); } }
+        else if (cel.t === 'b') { cel.w = v ? 'TRUE' : 'FALSE'; }
+        ws[XLSX.utils.encode_cell({ r, c })] = cel;
+      }
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: aba.linha0, c: aba.coluna0 }, e: { r: maxR, c: maxC } });
+      wb.SheetNames.push(nome);
+      wb.Sheets[nome] = ws;
+    }
+    if (!wb.Sheets[ABA_KPIS]) { throw new Error(`o arquivo .json não tem a aba "${ABA_KPIS}".`); }
+    return { texto: textoAba(XLSX, wb, ABA_KPIS), textoHist: wb.Sheets[ABA_HIST] ? textoAba(XLSX, wb, ABA_HIST, [0]) : '', geradoEm: d.geradoEm ? new Date(d.geradoEm) : null };
+  }
+
+  const api = { extrair, extrairJson, textoAba };
   if (typeof module !== 'undefined') { module.exports = api; } else { raiz.FonteBKO = api; }
 })(this);
 </script>
@@ -1012,6 +1040,16 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   /** Lê o conteúdo do .xlsx (ArrayBuffer), atualiza o painel e guarda a leitura. */
   function processarPlanilha(dados, origem, quando = new Date()) {
     if (!window.XLSX) { throw new Error('O leitor de planilhas (vendor/xlsx.full.min.js) não carregou.'); }
+    const bytes = new Uint8Array(dados);
+    let i = 0;
+    while (i < bytes.length && (bytes[i] <= 32 || bytes[i] === 0xef || bytes[i] === 0xbb || bytes[i] === 0xbf)) { i++; }
+    if (bytes[i] === 0x7b) { // "{": kpis-bko.json do Power Automate
+      const r = window.FonteBKO.extrairJson(window.XLSX, new TextDecoder('utf-8').decode(bytes.subarray(i)));
+      if (r.geradoEm) { quando = r.geradoEm; }
+      aplicarTexto(r.texto, r.textoHist, quando, origem);
+      guardarCache(r.texto, r.textoHist, quando, origem);
+      return;
+    }
     const { texto, textoHist } = window.FonteBKO.extrair(window.XLSX, dados, origem.replace(/^arquivo /, ''));
     aplicarTexto(texto, textoHist, quando, origem);
     guardarCache(texto, textoHist, quando, origem);
@@ -1142,7 +1180,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
     if (window.showOpenFilePicker) {
       let handle;
       try {
-        [handle] = await window.showOpenFilePicker({ id: 'bko-planilha', types: [{ description: 'Planilha Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm'] } }] });
+        [handle] = await window.showOpenFilePicker({ id: 'bko-planilha', types: [{ description: 'Planilha Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm'], 'application/json': ['.json'] } }] });
       } catch (e) { if (e?.name === 'AbortError') { return; } }
       if (handle) {
         await guardarHandle(handle);
@@ -1173,7 +1211,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   }
 
   function semDados() {
-    mensagemAcoes('info', 'Para começar, carregue a planilha <b>Controle de Contratos.xlsx</b> ou arraste o arquivo para esta página. Para o painel se atualizar sozinho, escolha a cópia <b>sincronizada</b> do SharePoint (site equipe.backoffice › Documentos › Back Office › Back office › <b>Relatórios</b>, botão “Sincronizar” ou “Adicionar atalho a Meus arquivos”), não uma cópia baixada.',
+    mensagemAcoes('info', 'Para começar, clique em <b>Carregar planilha</b> e escolha o arquivo <b>kpis-bko.json</b> (OneDrive › Painel BKO, gerado pelo fluxo do Power Automate). Ele é atualizado sozinho, então o painel também se atualiza. Também dá para carregar a planilha <b>Controle de Contratos.xlsx</b> ou arrastar o arquivo para esta página.',
       [['Carregar planilha', abrirArquivo]].concat(graphAtivo() ? [['Entrar com Microsoft', () => { fonte = { tipo: 'graph' }; atualizarGraph(true, true); }]] : []));
   }
 

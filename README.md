@@ -8,7 +8,19 @@ O painel é uma página HTML que roda sozinha no navegador (Chrome ou Edge recom
 2. Abra `index.html` no Chrome ou Edge (duplo clique funciona).
 3. Clique em **Carregar planilha** e escolha `Controle de Contratos.xlsx` — ou arraste o arquivo para a página.
 
-### Atualização automática (sem TI): sincronizar a pasta do SharePoint
+### Atualização automática (sem TI): Power Automate + arquivo leve (recomendado)
+A planilha inteira é grande demais para sincronizar bem. Um fluxo do Power Automate copia só as abas de KPI para um arquivo pequeno (`kpis-bko.json`, ~60 KB) no seu OneDrive, que sincroniza sem problema:
+
+1. **Script** — abra `Controle de Contratos.xlsx` no Excel na Web › guia **Automatizar** › **Novo script**, apague o exemplo, cole o conteúdo de `power-automate/exportar-kpis.ts` e salve com o nome **Exportar KPIs BKO**.
+2. **Fluxo** — em make.powerautomate.com › **Criar** › **Fluxo da nuvem agendado**, a cada **15 minutos**, com 2 ações:
+   - **Excel Online (Business) › Executar script**: Local = site equipe.backoffice, Biblioteca = Documentos, Arquivo = `/Back Office/Back office/Relatórios/Controle de Contratos.xlsx`, Script = Exportar KPIs BKO.
+   - **OneDrive for Business › Criar arquivo**: Caminho da pasta = `/Painel BKO`, Nome = `kpis-bko.json`, Conteúdo = *result* (da etapa anterior).
+   Salve e clique em **Testar** › **Manualmente**.
+3. **Painel** — clique em **Carregar planilha** e escolha `OneDrive › Painel BKO › kpis-bko.json` (uma vez só). No Chrome/Edge o painel lembra o arquivo e relê sozinho a cada 15 min.
+
+Se na 2ª execução o fluxo der erro de "arquivo já existe", troque a ação **Criar arquivo** por **OneDrive for Business › Atualizar arquivo**, escolhendo o `kpis-bko.json` criado.
+
+### Alternativa: sincronizar a pasta do SharePoint
 1. No SharePoint, abra o site **equipe.backoffice › Documentos › Back Office › Back office › Relatórios**.
 2. Clique em **Sincronizar** (ou **Adicionar atalho a Meus arquivos**). O OneDrive passa a manter uma cópia sempre atualizada no computador, em `C:\Users\<usuário>\B R A SERVICOS DE COMUNICACAO LTDA\...Relatórios\Controle de Contratos.xlsx` (ou dentro da pasta OneDrive, no caso do atalho).
 3. No painel, clique em **Carregar planilha** e escolha **esse** arquivo (não uma cópia baixada nem outra versão, como "Backup" ou "CORRIGIDO").
