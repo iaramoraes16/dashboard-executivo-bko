@@ -415,7 +415,9 @@ body.apresentacao .principal { margin-left: 0; }
     const mensal = (prefixo, colunas) => {
       const r0 = exigir(prefixo);
       if (r0 == null) { return null; }
-      const linhas = L.bloco(r0 + 1).slice(1);
+      const todas = L.bloco(r0 + 1).slice(1);
+      const iSem = todas.findIndex((x) => x.c[0] === 'Semestre');
+      const linhas = iSem >= 0 ? todas.slice(0, iSem + 1) : todas; // célula solta abaixo de "Semestre" não vira mês
       const meses = linhas.filter((x) => x.c[0] !== 'Semestre');
       const sem = linhas.find((x) => x.c[0] === 'Semestre');
       const conv = (c) => Object.fromEntries(colunas.map(([k, i, f]) => [k, f(c[i])]));

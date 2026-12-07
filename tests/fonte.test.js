@@ -26,6 +26,7 @@ put('B10', 'SLA de Envios – Comercial (meta 1h)');
 ['Mês', 'Tempo médio', 'Meta', 'Envios', 'Transições', '% na meta'].forEach((t, i) => put(XLSX.utils.encode_cell({ r: 10, c: 1 + i }), t));
 put('B12', 'Nov/26'); put('C12', 35 / 1440, '[h]:mm'); put('D12', 1 / 24, '[h]:mm'); put('E12', 127, '0'); put('F12', 410, '0'); put('G12', 0.97, '0%');
 put('B13', 'Semestre'); put('C13', 34 / 1440, '[h]:mm'); put('D13', 1 / 24, '[h]:mm'); put('E13', 813, '0'); put('F13', 3130, '0'); put('G13', 0.91, '0%');
+put('H14', 0.4868); // célula solta abaixo de "Semestre" (existe na planilha real, bloco de protocolo)
 put('B15', 'Em Nov/26: tempo médio de 0:35 por tarefa');
 put('B20', 'Texto com\nquebra de linha');
 ws['!ref'] = 'A1:H20';

@@ -2,6 +2,8 @@
 
 ## 2026-12-07 — Arquivo leve via Power Automate (develop)
 - Office Script `power-automate/exportar-kpis.ts` exporta só as abas KPIs Apresentação e KPI_Historico (valores + formatos) em JSON.
+- Fluxo "Painel BKO - Exportar KPIs" criado e testado (a cada 15 min; regrava o mesmo arquivo em OneDrive › Painel BKO).
+- Tabelas mensais param na linha "Semestre": uma célula solta abaixo dela (bloco de protocolo da planilha real) virava mês extra no gráfico.
 - O painel aceita `kpis-bko.json` (Carregar planilha, arrastar, arquivo lembrado) e gera o mesmo modelo que o .xlsx (conferido com a planilha real e em `tests/fonte.test.js`).
 
 ## 2026-12-07 — Publicação no GitHub Pages (develop)
