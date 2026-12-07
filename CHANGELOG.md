@@ -1,5 +1,10 @@
 # Histórico de alterações
 
+## 2026-12-07 — Leitura mais robusta (develop)
+- Aba "KPIs Apresentação" encontrada mesmo com acentos em outra codificação, espaços extras ou maiúsculas diferentes.
+- Erro de arquivo errado agora mostra o nome do arquivo e as abas encontradas; arquivo protegido tem mensagem própria.
+- Orientação na tela e no README para usar a cópia sincronizada da pasta Relatórios (atualização automática sem TI).
+
 ## 2026-12-03 — Painel independente do Claude (develop)
 - Removida a dependência de `window.claude` (conector Microsoft 365 e downloads).
 - Nova leitura da planilha no navegador (SheetJS): botão Carregar planilha, arrastar e soltar, e arquivo local lembrado com releitura automática no Chrome/Edge.

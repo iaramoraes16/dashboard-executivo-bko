@@ -57,4 +57,11 @@ igual([h[0].ano, h[0].mes, h[0].rotulo, h[0].env_com], [2026, 11, 'Nov/26', 127]
 const outra = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(outra, XLSX.utils.aoa_to_sheet([['x']]), 'Planilha1');
 assert.throws(() => FonteBKO.extrair(XLSX, XLSX.write(outra, { type: 'array', bookType: 'xlsx' })), /KPIs Apresentação/, 'arquivo errado dá mensagem clara');
+// aba com o nome em outra codificação de acentos (NFD) e espaço no fim também é aceita
+const variante = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(variante, ws, 'KPIs Apresentação '.normalize('NFD'));
+const v = FonteBKO.extrair(XLSX, XLSX.write(variante, { type: 'array', bookType: 'xlsx' }));
+assert.strictEqual(ParserBKO.modelo(v.texto).ref, 'Nov/26');
+assert.strictEqual(v.textoHist, '');
+assert.throws(() => FonteBKO.extrair(XLSX, XLSX.write(outra, { type: 'array', bookType: 'xlsx' }), 'x.xlsx'), /Abas encontradas: "Planilha1"/);
 console.log('ok — fonte.js + parser.js');

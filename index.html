@@ -256,7 +256,7 @@ body.apresentacao .principal { margin-left: 0; }
     return String(t).replace(/[\t\r\n]+/g, ' ');
   }
 
-  function textoAba(XLSX, wb, nome, colunasData) {
+  function textoAba(XLSX, wb, nome, colunasData, rotulo = nome) {
     const ws = wb.Sheets[nome];
     if (!ws || !ws['!ref']) { return ''; }
     const r = XLSX.utils.decode_range(ws['!ref']);
@@ -274,7 +274,7 @@ body.apresentacao .principal { margin-left: 0; }
       grade.push(cel);
     }
     if (c0 === Infinity) { return ''; }
-    const linhas = [`## Sheet: ${nome} (${XLSX.utils.encode_range({ s: { r: r0, c: c0 }, e: r.e })})`];
+    const linhas = [`## Sheet: ${rotulo} (${XLSX.utils.encode_range({ s: { r: r0, c: c0 }, e: r.e })})`];
     for (let i = r0 - r.s.r; i < grade.length; i++) {
       const cel = grade[i].slice(c0);
       while (cel.length && cel[cel.length - 1] === '') { cel.pop(); }
@@ -284,10 +284,26 @@ body.apresentacao .principal { margin-left: 0; }
   }
 
   /** dados: ArrayBuffer/Uint8Array do .xlsx → { texto, textoHist } (textoHist vazio se a aba não existir). */
-  function extrair(XLSX, dados) {
-    const wb = XLSX.read(dados, { type: 'array', cellNF: true, cellDates: false, sheets: [ABA_KPIS, ABA_HIST] });
-    if (!wb.Sheets[ABA_KPIS]) { throw new Error(`A aba "${ABA_KPIS}" não foi encontrada neste arquivo. Confira se é a planilha Controle de Contratos.`); }
-    return { texto: textoAba(XLSX, wb, ABA_KPIS), textoHist: textoAba(XLSX, wb, ABA_HIST, [0]) };
+  const chave = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  /** dados: ArrayBuffer/Uint8Array do .xlsx → { texto, textoHist } (textoHist vazio se a aba não existir). */
+  function extrair(XLSX, dados, nomeArquivo = '') {
+    let nomes;
+    try { nomes = XLSX.read(dados, { type: 'array', bookSheets: true }).SheetNames || []; }
+    catch (e) {
+      if (/password|encrypt|protegid/i.test(e?.message || '')) { throw new Error('o arquivo está protegido (senha ou rótulo de confidencialidade) e não pode ser lido no navegador.'); }
+      throw new Error(`o arquivo${nomeArquivo ? ` "${nomeArquivo}"` : ''} não parece ser uma planilha Excel válida (${e?.message || e}).`);
+    }
+    // o nome da aba pode vir com acentos em outra codificação, espaços extras ou maiúsculas diferentes
+    const achar = (alvo) => nomes.find((n) => n === alvo) || nomes.find((n) => chave(n) === chave(alvo));
+    const kpis = achar(ABA_KPIS);
+    const hist = achar(ABA_HIST);
+    if (!kpis) {
+      const lista = nomes.slice(0, 8).map((n) => `"${n}"`).join(', ') + (nomes.length > 8 ? ` e mais ${nomes.length - 8}` : '');
+      throw new Error(`o arquivo${nomeArquivo ? ` "${nomeArquivo}"` : ''} não tem a aba "${ABA_KPIS}". Abas encontradas: ${lista || 'nenhuma'}. Escolha a planilha Controle de Contratos.xlsx (a mesma do SharePoint).`);
+    }
+    const wb = XLSX.read(dados, { type: 'array', cellNF: true, cellDates: false, sheets: [kpis].concat(hist ? [hist] : []) });
+    return { texto: textoAba(XLSX, wb, kpis, null, ABA_KPIS), textoHist: hist ? textoAba(XLSX, wb, hist, [0], ABA_HIST) : '' };
   }
 
   const api = { extrair, textoAba };
@@ -996,7 +1012,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   /** Lê o conteúdo do .xlsx (ArrayBuffer), atualiza o painel e guarda a leitura. */
   function processarPlanilha(dados, origem, quando = new Date()) {
     if (!window.XLSX) { throw new Error('O leitor de planilhas (vendor/xlsx.full.min.js) não carregou.'); }
-    const { texto, textoHist } = window.FonteBKO.extrair(window.XLSX, dados);
+    const { texto, textoHist } = window.FonteBKO.extrair(window.XLSX, dados, origem.replace(/^arquivo /, ''));
     aplicarTexto(texto, textoHist, quando, origem);
     guardarCache(texto, textoHist, quando, origem);
   }
@@ -1157,7 +1173,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   }
 
   function semDados() {
-    mensagemAcoes('info', 'Para começar, carregue a planilha <b>Controle de Contratos.xlsx</b> (de preferência a cópia sincronizada do OneDrive/SharePoint, para o painel se atualizar sozinho) ou arraste o arquivo para esta página.',
+    mensagemAcoes('info', 'Para começar, carregue a planilha <b>Controle de Contratos.xlsx</b> ou arraste o arquivo para esta página. Para o painel se atualizar sozinho, escolha a cópia <b>sincronizada</b> do SharePoint (site equipe.backoffice › Documentos › Back Office › Back office › <b>Relatórios</b>, botão “Sincronizar” ou “Adicionar atalho a Meus arquivos”), não uma cópia baixada.',
       [['Carregar planilha', abrirArquivo]].concat(graphAtivo() ? [['Entrar com Microsoft', () => { fonte = { tipo: 'graph' }; atualizarGraph(true, true); }]] : []));
   }
 

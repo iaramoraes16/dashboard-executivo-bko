@@ -8,7 +8,14 @@ O painel é uma página HTML que roda sozinha no navegador (Chrome ou Edge recom
 2. Abra `index.html` no Chrome ou Edge (duplo clique funciona).
 3. Clique em **Carregar planilha** e escolha `Controle de Contratos.xlsx` — ou arraste o arquivo para a página.
 
-Dica: use a cópia **sincronizada do SharePoint/OneDrive** no seu computador (botão "Sincronizar" ou "Adicionar atalho a Meus arquivos" na biblioteca do site equipe.backoffice). No Chrome/Edge o painel lembra o arquivo e o relê sozinho quando ele muda (a cada 15 min e sempre que você volta para a aba). Na próxima abertura, basta confirmar o acesso no botão **Reabrir**.
+### Atualização automática (sem TI): sincronizar a pasta do SharePoint
+1. No SharePoint, abra o site **equipe.backoffice › Documentos › Back Office › Back office › Relatórios**.
+2. Clique em **Sincronizar** (ou **Adicionar atalho a Meus arquivos**). O OneDrive passa a manter uma cópia sempre atualizada no computador, em `C:\Users\<usuário>\B R A SERVICOS DE COMUNICACAO LTDA\...Relatórios\Controle de Contratos.xlsx` (ou dentro da pasta OneDrive, no caso do atalho).
+3. No painel, clique em **Carregar planilha** e escolha **esse** arquivo (não uma cópia baixada nem outra versão, como "Backup" ou "CORRIGIDO").
+
+Daí em diante, no Chrome/Edge, o painel lembra o arquivo e relê sozinho quando o OneDrive traz uma versão nova (a cada 15 min e sempre que você volta para a aba). Depois de fechar o navegador, basta um clique em **Reabrir Controle de Contratos.xlsx** (o Chrome pode oferecer "Permitir sempre").
+
+Se aparecer "o arquivo não tem a aba KPIs Apresentação", o painel mostra quais abas encontrou: provavelmente foi escolhido outro arquivo.
 
 A última leitura fica guardada no navegador, então o painel abre na hora com os últimos números, mesmo antes de reler a planilha.
 
