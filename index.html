@@ -139,6 +139,8 @@ body.apresentacao .card-valor { font-size: 32px; }
 .faixa[hidden] { display: none; }
 .faixa a { color: inherit; }
 .faixa-ok { background: #123d29; color: #c9f5d8; }
+body.soltando::after { content: 'Solte a planilha Controle de Contratos.xlsx aqui'; position: fixed; inset: 12px; z-index: 100; display: grid; place-items: center;
+  border: 3px dashed var(--verde); border-radius: var(--raio); background: rgba(6, 23, 15, .85); color: var(--texto); font-size: 20px; font-weight: 600; pointer-events: none; }
 .btn:disabled { opacity: .6; cursor: progress; }
 .espaco { height: 16px; }
 .filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 24px; border-bottom: 1px solid var(--grade); background: rgba(16, 56, 38, .55); }
@@ -215,8 +217,10 @@ body.apresentacao .principal { margin-left: 0; }
   <div class="marca">
     <button type="button" id="btn-menu" aria-label="Mostrar ou recolher o menu" aria-controls="lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <div><h1>Dashboard Executivo BKO</h1><p class="sub">KPI's – BackOffice Comercial · <span id="ref"></span> · <span id="periodo"></span></p></div></div>
-  <div class="status" aria-live="polite"><span class="ponto-status" id="status-ponto"></span><span id="status-texto">Conectando…</span></div>
+  <div class="status" aria-live="polite"><span class="ponto-status" id="status-ponto"></span><span id="status-texto">Carregando…</span></div>
   <nav class="acoes" aria-label="Ações">
+    <button type="button" id="btn-arquivo" class="btn" title="Carregar a planilha Controle de Contratos (.xlsx) deste computador">Carregar planilha</button>
+    <input type="file" id="entrada-arquivo" accept=".xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>
     <button type="button" id="btn-atualizar" class="btn">Atualizar agora</button>
     <button type="button" id="btn-ppt" class="btn btn-destaque">Gerar PowerPoint</button>
     <button type="button" id="btn-tela" class="btn">Tela cheia</button>
@@ -230,6 +234,110 @@ body.apresentacao .principal { margin-left: 0; }
 <div id="faixa" class="faixa faixa-info" hidden></div>
 <main id="conteudo"></main>
 </div>
+<script src="config.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script>// fonte.js — lê o arquivo .xlsx "Controle de Contratos" no próprio navegador (SheetJS) e gera o mesmo texto
+// por aba que o parser do painel entende ("## Sheet: <aba> (A1:…)" + uma linha por linha da planilha, células
+// separadas por tabulação, com os valores formatados como aparecem no Excel).
+(function (raiz) {
+  'use strict';
+  const ABA_KPIS = 'KPIs Apresentação';
+  const ABA_HIST = 'KPI_Historico';
+
+  const iso = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+
+  function textoCelula(XLSX, c, comoData) {
+    if (!c) { return ''; }
+    if (comoData) {
+      if (c.v instanceof Date) { return iso(c.v); }
+      if (c.t === 'n' && XLSX.SSF.is_date(c.z || '')) { const p = XLSX.SSF.parse_date_code(c.v); if (p) { return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; } }
+    }
+    let t = c.w != null ? c.w : c.v != null ? String(c.v) : '';
+    return String(t).replace(/[\t\r\n]+/g, ' ');
+  }
+
+  function textoAba(XLSX, wb, nome, colunasData, rotulo = nome) {
+    const ws = wb.Sheets[nome];
+    if (!ws || !ws['!ref']) { return ''; }
+    const r = XLSX.utils.decode_range(ws['!ref']);
+    // como na leitura do Excel Online: o intervalo começa na primeira linha/coluna com conteúdo
+    const grade = [];
+    let c0 = Infinity;
+    let r0 = Infinity;
+    for (let i = r.s.r; i <= r.e.r; i++) {
+      const cel = [];
+      for (let j = 0; j <= r.e.c; j++) {
+        const t = textoCelula(XLSX, ws[XLSX.utils.encode_cell({ r: i, c: j })], colunasData && colunasData.includes(j));
+        cel.push(t);
+        if (t.trim() !== '') { c0 = Math.min(c0, j); r0 = Math.min(r0, i); }
+      }
+      grade.push(cel);
+    }
+    if (c0 === Infinity) { return ''; }
+    const linhas = [`## Sheet: ${rotulo} (${XLSX.utils.encode_range({ s: { r: r0, c: c0 }, e: r.e })})`];
+    for (let i = r0 - r.s.r; i < grade.length; i++) {
+      const cel = grade[i].slice(c0);
+      while (cel.length && cel[cel.length - 1] === '') { cel.pop(); }
+      linhas.push(cel.join('\t'));
+    }
+    return linhas.join('\n');
+  }
+
+  /** dados: ArrayBuffer/Uint8Array do .xlsx → { texto, textoHist } (textoHist vazio se a aba não existir). */
+  const chave = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  /** dados: ArrayBuffer/Uint8Array do .xlsx → { texto, textoHist } (textoHist vazio se a aba não existir). */
+  function extrair(XLSX, dados, nomeArquivo = '') {
+    let nomes;
+    try { nomes = XLSX.read(dados, { type: 'array', bookSheets: true }).SheetNames || []; }
+    catch (e) {
+      if (/password|encrypt|protegid/i.test(e?.message || '')) { throw new Error('o arquivo está protegido (senha ou rótulo de confidencialidade) e não pode ser lido no navegador.'); }
+      throw new Error(`o arquivo${nomeArquivo ? ` "${nomeArquivo}"` : ''} não parece ser uma planilha Excel válida (${e?.message || e}).`);
+    }
+    // o nome da aba pode vir com acentos em outra codificação, espaços extras ou maiúsculas diferentes
+    const achar = (alvo) => nomes.find((n) => n === alvo) || nomes.find((n) => chave(n) === chave(alvo));
+    const kpis = achar(ABA_KPIS);
+    const hist = achar(ABA_HIST);
+    if (!kpis) {
+      const lista = nomes.slice(0, 8).map((n) => `"${n}"`).join(', ') + (nomes.length > 8 ? ` e mais ${nomes.length - 8}` : '');
+      throw new Error(`o arquivo${nomeArquivo ? ` "${nomeArquivo}"` : ''} não tem a aba "${ABA_KPIS}". Abas encontradas: ${lista || 'nenhuma'}. Escolha a planilha Controle de Contratos.xlsx (a mesma do SharePoint).`);
+    }
+    const wb = XLSX.read(dados, { type: 'array', cellNF: true, cellDates: false, sheets: [kpis].concat(hist ? [hist] : []) });
+    return { texto: textoAba(XLSX, wb, kpis, null, ABA_KPIS), textoHist: hist ? textoAba(XLSX, wb, hist, [0], ABA_HIST) : '' };
+  }
+
+  /** Arquivo kpis-bko.json gerado pelo Office Script "Exportar KPIs BKO" (fluxo do Power Automate). */
+  function extrairJson(XLSX, json) {
+    const d = typeof json === 'string' ? JSON.parse(json) : json;
+    if (!d || d.formato !== 'bko-kpis-1' || !d.abas) { throw new Error('o arquivo .json não é o exportado pelo fluxo "Exportar KPIs BKO".'); }
+    const wb = { SheetNames: [], Sheets: {} };
+    for (const [nome, aba] of Object.entries(d.abas)) {
+      const ws = {};
+      let maxR = aba.linha0;
+      let maxC = aba.coluna0;
+      for (const [i, j, v, f] of aba.celulas || []) {
+        const r = aba.linha0 + i;
+        const c = aba.coluna0 + j;
+        maxR = Math.max(maxR, r);
+        maxC = Math.max(maxC, c);
+        const cel = typeof v === 'number' ? { t: 'n', v } : typeof v === 'boolean' ? { t: 'b', v } : { t: 's', v: String(v) };
+        if (f) { cel.z = f; }
+        if (cel.t === 'n') { try { cel.w = XLSX.SSF.format(f || 'General', v); } catch { cel.w = String(v); } }
+        else if (cel.t === 'b') { cel.w = v ? 'TRUE' : 'FALSE'; }
+        ws[XLSX.utils.encode_cell({ r, c })] = cel;
+      }
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: aba.linha0, c: aba.coluna0 }, e: { r: maxR, c: maxC } });
+      wb.SheetNames.push(nome);
+      wb.Sheets[nome] = ws;
+    }
+    if (!wb.Sheets[ABA_KPIS]) { throw new Error(`o arquivo .json não tem a aba "${ABA_KPIS}".`); }
+    return { texto: textoAba(XLSX, wb, ABA_KPIS), textoHist: wb.Sheets[ABA_HIST] ? textoAba(XLSX, wb, ABA_HIST, [0]) : '', geradoEm: d.geradoEm ? new Date(d.geradoEm) : null };
+  }
+
+  const api = { extrair, extrairJson, textoAba };
+  if (typeof module !== 'undefined') { module.exports = api; } else { raiz.FonteBKO = api; }
+})(this);
+</script>
 <script>// parser.js — converte a leitura da aba "KPIs Apresentação" (texto do conector Microsoft 365) no modelo do painel.
 // Usado na página publicada e nos testes locais (mesmo código).
 (function (raiz) {
@@ -307,7 +415,9 @@ body.apresentacao .principal { margin-left: 0; }
     const mensal = (prefixo, colunas) => {
       const r0 = exigir(prefixo);
       if (r0 == null) { return null; }
-      const linhas = L.bloco(r0 + 1).slice(1);
+      const todas = L.bloco(r0 + 1).slice(1);
+      const iSem = todas.findIndex((x) => x.c[0] === 'Semestre');
+      const linhas = iSem >= 0 ? todas.slice(0, iSem + 1) : todas; // célula solta abaixo de "Semestre" não vira mês
       const meses = linhas.filter((x) => x.c[0] !== 'Semestre');
       const sem = linhas.find((x) => x.c[0] === 'Semestre');
       const conv = (c) => Object.fromEntries(colunas.map(([k, i, f]) => [k, f(c[i])]));
@@ -869,14 +979,12 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   if (typeof module !== 'undefined') { module.exports = api; } else { raiz.FiltroBKO = api; }
 })(this);
 </script>
-<script>// app.js — Painel KPIs BackOffice Comercial: lê a aba "KPIs Apresentação" ao vivo pelo conector Microsoft 365
-// (com o login de quem abre a página) e desenha cards, gráficos e tabelas.
+<script>// app.js — Painel KPIs BackOffice Comercial: lê a aba "KPIs Apresentação" da planilha Controle de Contratos
+// (Microsoft 365 direto, arquivo .xlsx local ou enviado) e desenha cards, gráficos e tabelas. Não depende do claude.ai.
 (function () {
   'use strict';
-  const SERVIDOR = 'Microsoft 365';
-  const FERRAMENTA = 'read_resource';
-  const ENTRADA = { uri: 'file:///b!yeucghL5E0ys9t5RHuFnAfWZE6jYXqVOudnZ64cnMB5v35jXsu79RYUfTareZcP6/01AKBRHBWH33P2ZPRQMFBJHANBSNZE4A7O', startPage: 1, endPage: 1 };
-  const LINK_PLANILHA = 'https://braservicoscomunicacao.sharepoint.com/:x:/r/sites/equipe.backoffice/_layouts/15/Doc.aspx?sourcedoc=%7Bacdfdec7-30be-4261-9381-a193724e03ee%7D&action=edit';
+  const CFG = Object.assign({ atualizarMinutos: 15, microsoft365: {} }, window.BKO_CONFIG || {});
+  const LINK_PLANILHA = CFG.linkPlanilha || 'https://braservicoscomunicacao.sharepoint.com/:x:/r/sites/equipe.backoffice/_layouts/15/Doc.aspx?sourcedoc=%7Bacdfdec7-30be-4261-9381-a193724e03ee%7D&action=edit';
   const { grafico, rosca, CORES, PALETA_ROSCA } = window.GraficosBKO;
 
   const $ = (s) => document.querySelector(s);
@@ -890,138 +998,223 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   /** Números do texto da planilha (en-US) → pt-BR: 90,983.85 → 90.983,85 · 32.6% → 32,6% */
   const pt = (s) => String(s ?? '').replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+/g, (n) => n.replace(/,/g, '§').replace('.', ',').replace(/§/g, '.'));
 
-  let mcp = null;
   let modeloAtual = null;
-  let pararWatch = null;
-  let tentouDeNovo = false;
-  let falhasSeguidas = 0;
-  let timerRetentativa = null;
+  let origemAtual = '';
   // filtro de semestre (aba KPI_Historico)
   let hist = null;            // meses da KPI_Historico
-  let histEstado = 'ausente'; // ausente | lendo | ok | erro
-  let histIdx = null;
+  let histEstado = 'ausente'; // ausente | ok | erro
   let filtroSel = 'janela';
   try { filtroSel = localStorage.getItem('bko-semestre') || 'janela'; } catch { /* sem armazenamento */ }
 
   // ------------------------------------------------------------------ dados
-  /** Acha o texto da leitura em qualquer formato de resposta (texto, JSON, blocos de conteúdo, recurso). */
-  function textoDoResultado(r) {
-    const textos = [];
-    const visto = new Set();
-    const coletar = (v, prof) => {
-      if (v == null || prof > 8) { return; }
-      if (typeof v === 'string') {
-        textos.push(v);
-        const t = v.trim();
-        if ((t.startsWith('{') || t.startsWith('[')) && t.length < 5e6) { try { coletar(JSON.parse(t), prof + 1); } catch { /* não é JSON */ } }
-        return;
-      }
-      if (typeof v !== 'object' || visto.has(v)) { return; }
-      visto.add(v);
-      for (const x of Array.isArray(v) ? v : Object.values(v)) { coletar(x, prof + 1); }
-    };
-    coletar(r?.payload, 0);
-    coletar(r?.structuredContent, 0);
-    coletar(r?.content, 0);
-    const comAba = textos.filter((t) => /(^|\n)## Sheet: KPIs Apresenta/.test(t));
-    if (comAba.length) { return comAba.sort((a, b) => b.length - a.length)[0]; }
-    return textos.sort((a, b) => b.length - a.length)[0] || '';
+  // Três formas de ler a planilha, sem depender de nenhum serviço externo além da própria Microsoft:
+  //  1. Microsoft 365 direto (Graph), quando config.js tem um clientId registrado no Azure da empresa;
+  //  2. arquivo .xlsx no computador (ex.: pasta do OneDrive/SharePoint sincronizada) — o Chrome/Edge
+  //     lembram o arquivo e releem sozinhos quando ele muda;
+  //  3. enviar o arquivo (botão ou arrastar e soltar), em qualquer navegador.
+  // A última leitura fica guardada neste navegador, então o painel abre na hora mesmo sem conexão.
+  const CHAVE_CACHE = 'bko-ultima-leitura';
+  let fonte = null;           // { tipo: 'graph' } | { tipo: 'arquivo', handle } | { tipo: 'envio' }
+  let ultimaModificacao = 0;  // do arquivo local, para só reler quando mudar
+  let eTagGraph = '';
+  let lendo = false;
+  let timerAtualizacao = null;
+
+  function guardarCache(texto, textoHist, quando, origem) {
+    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ texto, textoHist, quando: quando.toISOString(), origem })); } catch { /* sem armazenamento: segue sem cache */ }
   }
-  function resumoResposta(r) {
-    const tipo = (v) => (v == null ? 'vazio' : Array.isArray(v) ? `lista(${v.length})` : typeof v);
-    const t = textoDoResultado(r);
-    return `payload: ${tipo(r?.payload)}, content: ${tipo(r?.content)}, texto: ${t.length} caracteres, início: "${esc(t.slice(0, 160))}"`;
+  function lerCache() {
+    try { const c = JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null'); return c && c.texto ? c : null; } catch { return null; }
   }
 
-  function aoReceber(ev) {
-    if (ev.type === 'data') {
-      try {
-        const m = window.ParserBKO.modelo(textoDoResultado(ev.result));
-        modeloAtual = m;
-        tentouDeNovo = false;
-        falhasSeguidas = 0;
-        const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();
-        status(ev.result.cache?.revalidating ? 'sync' : 'ok', quando);
-        const idx = window.ParserBKO.indiceAba(textoDoResultado(ev.result), 'KPI_Historico');
-        if (!idx) { histEstado = 'ausente'; hist = null; }
-        if (idx && (histEstado === 'ausente' || histEstado === 'erro' || idx !== histIdx)) { carregarHistorico(idx, false); }
-        exibir();
-      } catch (e) {
-        const txt = textoDoResultado(ev.result);
-        const conversao = /refused to convert|text extraction|\(406\)|FileOpenHost|RATE_LIMITED|temporarily/i.test(txt);
-        // resposta ruim: não confiar no que ficou guardado; nova leitura direta (com intervalo crescente, até 4 vezes)
-        if (falhasSeguidas < 4) {
-          falhasSeguidas++;
-          const espera = [4000, 15000, 30000, 60000][falhasSeguidas - 1];
-          mensagem('alerta', `${conversao ? 'O Excel Online não entregou a planilha nesta tentativa (costuma acontecer enquanto o arquivo está sendo salvo ou recalculado).' : 'A leitura veio incompleta.'} ${modeloAtual ? 'Mostrando os últimos dados lidos; ' : ''}nova tentativa automática em ${Math.round(espera / 1000)} s (${falhasSeguidas}/4).`, 'Tentar agora', carregarUmaVez);
-          clearTimeout(timerRetentativa);
-          timerRetentativa = setTimeout(carregarUmaVez, espera);
-          return;
-        }
-        if (!modeloAtual) { $('#conteudo').innerHTML = `<section class="secao"><article class="painel"><h3>Diagnóstico da leitura</h3><p class="nota">${resumoResposta(ev.result)}</p></article></section>`; }
-        mensagem('erro', `Não foi possível ler a planilha depois de 4 tentativas${conversao ? ' (o Excel Online recusou a conversão do arquivo)' : ''}. Tente novamente em alguns minutos ou envie um print ao Claude.`, 'Tentar de novo', () => { falhasSeguidas = 0; carregarUmaVez(); });
-      }
+  /** Aplica o texto extraído da planilha ao painel. Lança erro se a aba não puder ser interpretada. */
+  function aplicarTexto(texto, textoHist, quando, origem) {
+    const m = window.ParserBKO.modelo(texto);
+    modeloAtual = m;
+    if (textoHist) {
+      try { hist = window.ParserBKO.historico(textoHist); histEstado = 'ok'; } catch { hist = null; histEstado = 'erro'; }
+    } else { hist = null; histEstado = 'ausente'; }
+    origemAtual = origem;
+    status('ok', quando);
+    exibir();
+  }
+
+  /** Lê o conteúdo do .xlsx (ArrayBuffer), atualiza o painel e guarda a leitura. */
+  function processarPlanilha(dados, origem, quando = new Date()) {
+    if (!window.XLSX) { throw new Error('O leitor de planilhas (vendor/xlsx.full.min.js) não carregou.'); }
+    const bytes = new Uint8Array(dados);
+    let i = 0;
+    while (i < bytes.length && (bytes[i] <= 32 || bytes[i] === 0xef || bytes[i] === 0xbb || bytes[i] === 0xbf)) { i++; }
+    if (bytes[i] === 0x7b) { // "{": kpis-bko.json do Power Automate
+      const r = window.FonteBKO.extrairJson(window.XLSX, new TextDecoder('utf-8').decode(bytes.subarray(i)));
+      if (r.geradoEm) { quando = r.geradoEm; }
+      aplicarTexto(r.texto, r.textoHist, quando, origem);
+      guardarCache(r.texto, r.textoHist, quando, origem);
       return;
     }
-    tratarErro(ev.error || {});
+    const { texto, textoHist } = window.FonteBKO.extrair(window.XLSX, dados, origem.replace(/^arquivo /, ''));
+    aplicarTexto(texto, textoHist, quando, origem);
+    guardarCache(texto, textoHist, quando, origem);
   }
 
-  function tratarErro(err) {
-    const c = err.code;
-    const negar = () => { modeloAtual = null; $('#conteudo').innerHTML = ''; };
-    if (c === 'needs_reauth') { negar(); return mensagem('erro', 'Sua conexão com o Microsoft 365 expirou. Reconecte em <b>claude.ai › Configurações › Conectores › Microsoft 365</b> e recarregue a página.'); }
-    if (c === 'server_not_connected' || c === 'selection_required') { negar(); return mensagem('erro', 'O conector <b>Microsoft 365</b> não está conectado na sua conta. Adicione em <b>claude.ai › Configurações › Conectores</b> e recarregue a página.'); }
-    if (c === 'approval_required' || c === 'consent_required') { return mensagem('alerta', 'Para ler a planilha, este painel precisa da sua autorização para usar o Microsoft 365.', 'Autorizar e carregar', carregarUmaVez); }
-    if (c === 'not_in_manifest') { negar(); return mensagem('erro', 'O uso do Microsoft 365 foi recusado para este painel. Para liberar, abra o painel no claude.ai e permita o conector quando for solicitado.', 'Tentar de novo', carregarUmaVez); }
-    if (c === 'blocked_by_policy') { negar(); return mensagem('erro', 'A política da organização bloqueia esta leitura para o seu usuário.'); }
-    if (c === 'tool_error') {
-      const msg = String(err.message || '');
-      if (/403|permiss|forbidden|access/i.test(msg)) { negar(); return mensagem('erro', 'Seu usuário não tem acesso ao arquivo Controle de Contratos no SharePoint.'); }
-      if (/RATE_LIMITED|503|FileOpenHostServiceUnavailable|throttl/i.test(msg)) {
-        agendarNovaTentativa(30000);
-        return mensagem('alerta', `O Excel Online pediu um intervalo antes da próxima leitura. ${modeloAtual ? 'Mostrando os últimos dados lidos; ' : ''}nova tentativa em instantes.`, 'Tentar agora', atualizarAgora);
-      }
-      return mensagem('alerta', `Não foi possível ler a planilha agora: ${esc(msg.slice(0, 200))}`, 'Tentar de novo', atualizarAgora);
-    }
-    if (err.retryable) { agendarNovaTentativa(err.retryAfterMs || 8000); return mensagem('alerta', `SharePoint indisponível no momento. ${modeloAtual ? 'Mostrando os últimos dados lidos; ' : ''}nova tentativa automática.`, 'Tentar agora', atualizarAgora); }
-    if (['not_granted', 'capability_disabled', 'capability_removed'].includes(c)) { return semMcp(); }
-    return mensagem('alerta', `Falha ao ler a planilha (${esc(c || 'erro')}). ${modeloAtual ? 'Mostrando os últimos dados lidos.' : ''}`, 'Tentar de novo', atualizarAgora);
+  function falhaLeitura(e, acao) {
+    const msg = esc(e?.message || String(e));
+    mensagem(modeloAtual ? 'alerta' : 'erro', `Não foi possível ler a planilha: ${msg}${modeloAtual ? ' Mostrando os últimos dados lidos.' : ''}`, acao ? 'Tentar de novo' : null, acao);
   }
 
-  function agendarNovaTentativa(ms) {
-    if (tentouDeNovo) { return; }
-    tentouDeNovo = true;
-    setTimeout(atualizarAgora, Math.min(60000, ms) + Math.random() * 3000);
-  }
+  // ---- 1. Microsoft 365 direto (Microsoft Graph + login da própria Microsoft)
+  const graphCfg = () => CFG.microsoft365 || {};
+  const graphAtivo = () => !!(graphCfg().clientId && graphCfg().driveId && graphCfg().itemId);
+  let msalApp = null;
+  const ESCOPOS = ['Files.Read.All'];
 
-  async function carregarUmaVez() {
-    mensagem('sync', 'Lendo a planilha no SharePoint…');
+  function carregarScript(src) {
+    return new Promise((ok, falha) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = ok;
+      s.onerror = () => falha(new Error(`não carregou ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+  async function iniciarMsal() {
+    if (msalApp) { return msalApp; }
+    if (!window.msal) { await carregarScript('vendor/msal-browser.min.js'); }
+    const c = graphCfg();
+    msalApp = new window.msal.PublicClientApplication({
+      auth: { clientId: c.clientId, authority: `https://login.microsoftonline.com/${c.tenantId || 'organizations'}`, redirectUri: c.redirectUri || location.origin + location.pathname },
+      cache: { cacheLocation: 'localStorage' },
+    });
+    await msalApp.initialize();
+    const r = await msalApp.handleRedirectPromise().catch(() => null);
+    if (r?.account) { msalApp.setActiveAccount(r.account); }
+    if (!msalApp.getActiveAccount() && msalApp.getAllAccounts().length) { msalApp.setActiveAccount(msalApp.getAllAccounts()[0]); }
+    return msalApp;
+  }
+  async function tokenGraph(interativo) {
+    const app = await iniciarMsal();
+    const conta = app.getActiveAccount();
+    if (conta) {
+      try { return (await app.acquireTokenSilent({ scopes: ESCOPOS, account: conta })).accessToken; } catch (e) { if (!interativo) { throw Object.assign(e, { precisaLogin: true }); } }
+    } else if (!interativo) { throw Object.assign(new Error('sem login'), { precisaLogin: true }); }
+    const r = conta ? await app.acquireTokenPopup({ scopes: ESCOPOS, account: conta }) : await app.loginPopup({ scopes: ESCOPOS });
+    app.setActiveAccount(r.account);
+    return r.accessToken;
+  }
+  async function lerGraph(interativo = false, forcar = false) {
+    const c = graphCfg();
+    const token = await tokenGraph(interativo);
+    const base = `https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(c.driveId)}/items/${encodeURIComponent(c.itemId)}`;
+    const h = { Authorization: `Bearer ${token}` };
+    const meta = await fetch(`${base}?$select=eTag,lastModifiedDateTime,name`, { headers: h });
+    if (!meta.ok) { throw Object.assign(new Error(`Microsoft 365 respondeu ${meta.status}`), { status: meta.status }); }
+    const info = await meta.json();
+    if (!forcar && info.eTag && info.eTag === eTagGraph && modeloAtual) { status('ok', new Date()); return; }
+    const arq = await fetch(`${base}/content`, { headers: h });
+    if (!arq.ok) { throw Object.assign(new Error(`Microsoft 365 respondeu ${arq.status} ao baixar o arquivo`), { status: arq.status }); }
+    processarPlanilha(await arq.arrayBuffer(), `Microsoft 365 · ${info.name || 'Controle de Contratos.xlsx'}`);
+    eTagGraph = info.eTag || '';
+  }
+  async function atualizarGraph(interativo = false, forcar = false) {
+    if (lendo) { return; }
+    lendo = true;
+    status('sync');
     try {
-      const r = await mcp.callTool(SERVIDOR, FERRAMENTA, ENTRADA, { cache: { staleTime: 0, gcTime: 604800000, refresh: true } });
-      // (a leitura direta também atualiza o que fica guardado para as próximas aberturas)
-      aoReceber({ type: 'data', result: r });
-    } catch (e) { tratarErro(e); }
+      await lerGraph(interativo, forcar);
+    } catch (e) {
+      if (e.precisaLogin) {
+        mensagemAcoes('info', `Entre com sua conta Microsoft da Net Turbo para ler a planilha <b>Controle de Contratos</b> direto do SharePoint.${modeloAtual ? ' Mostrando os últimos dados lidos.' : ''}`,
+          [['Entrar com Microsoft', () => atualizarGraph(true, true)], ['Abrir arquivo .xlsx', abrirArquivo]]);
+      } else if (e.status === 403 || e.status === 404) {
+        mensagemAcoes('erro', 'Seu usuário não tem acesso ao arquivo Controle de Contratos no SharePoint (ou ele mudou de lugar). Confira o acesso ou abra o arquivo .xlsx.', [['Abrir arquivo .xlsx', abrirArquivo]]);
+      } else if (e.status === 429 || e.status >= 500) {
+        falhaLeitura(new Error('o SharePoint está indisponível ou pediu um intervalo. Nova tentativa na próxima atualização automática.'), () => atualizarGraph(true, true));
+      } else { falhaLeitura(e, () => atualizarGraph(true, true)); }
+    } finally { lendo = false; }
   }
 
-  async function carregarHistorico(idx, renovar) {
-    if (!mcp || histEstado === 'lendo') { return; }
-    histIdx = idx;
-    histEstado = 'lendo';
-    popularFiltro();
-    const entrada = { uri: ENTRADA.uri, startPage: idx, endPage: idx };
-    for (let tentativa = 0; tentativa < 3; tentativa++) {
+  // ---- 2. arquivo no computador (File System Access: Chrome/Edge lembram o arquivo e releem quando muda)
+  const IDB = { nome: 'bko-painel', loja: 'arquivos', chave: 'planilha' };
+  function idb(modo, fn) {
+    return new Promise((ok, falha) => {
+      const req = indexedDB.open(IDB.nome, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB.loja);
+      req.onerror = () => falha(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction(IDB.loja, modo);
+        const r = fn(tx.objectStore(IDB.loja));
+        tx.oncomplete = () => ok(r?.result);
+        tx.onerror = () => falha(tx.error);
+      };
+    });
+  }
+  const guardarHandle = (h) => idb('readwrite', (s) => s.put(h, IDB.chave)).catch(() => {});
+  const lerHandle = () => idb('readonly', (s) => s.get(IDB.chave)).catch(() => null);
+
+  async function lerHandleArquivo(handle, forcar = false) {
+    const arq = await handle.getFile();
+    if (!forcar && arq.lastModified === ultimaModificacao && modeloAtual) { status('ok', new Date()); return; }
+    status('sync');
+    processarPlanilha(await arq.arrayBuffer(), `arquivo ${arq.name}`, new Date());
+    ultimaModificacao = arq.lastModified;
+  }
+  async function usarHandle(handle, pedirPermissao) {
+    let p = await handle.queryPermission({ mode: 'read' });
+    if (p !== 'granted' && pedirPermissao) { p = await handle.requestPermission({ mode: 'read' }); }
+    if (p !== 'granted') {
+      mensagemAcoes('info', `Para atualizar sozinho, o navegador precisa da sua confirmação para reler <b>${esc(handle.name)}</b>.${modeloAtual ? ' Mostrando os últimos dados lidos.' : ''}`,
+        [[`Reabrir ${handle.name}`, () => usarHandle(handle, true)], ['Escolher outro arquivo', abrirArquivo]]);
+      return;
+    }
+    fonte = { tipo: 'arquivo', handle };
+    try { await lerHandleArquivo(handle, true); } catch (e) { falhaLeitura(e, () => usarHandle(handle, true)); }
+  }
+
+  // ---- 3. envio do arquivo (botão ou arrastar e soltar)
+  async function lerArquivoEnviado(arq) {
+    status('sync');
+    try {
+      processarPlanilha(await arq.arrayBuffer(), `arquivo ${arq.name}`, new Date());
+      if (!fonte || fonte.tipo !== 'graph') { fonte = { tipo: 'envio' }; }
+    } catch (e) { falhaLeitura(e); }
+  }
+  async function abrirArquivo() {
+    if (window.showOpenFilePicker) {
+      let handle;
       try {
-        const r = await mcp.callTool(SERVIDOR, FERRAMENTA, entrada, { cache: { staleTime: renovar || tentativa ? 0 : 10 * 60 * 1000, gcTime: 604800000, refresh: !!(renovar || tentativa) } });
-        hist = window.ParserBKO.historico(textoDoResultado(r));
-        histEstado = 'ok';
-        exibir();
+        [handle] = await window.showOpenFilePicker({ id: 'bko-planilha', types: [{ description: 'Planilha Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm'], 'application/json': ['.json'] } }] });
+      } catch (e) { if (e?.name === 'AbortError') { return; } }
+      if (handle) {
+        await guardarHandle(handle);
+        fonte = { tipo: 'arquivo', handle };
+        try { await lerHandleArquivo(handle, true); } catch (e) { falhaLeitura(e, () => lerHandleArquivo(handle, true)); }
         return;
-      } catch (e) {
-        if (tentativa < 2) { await new Promise((ok) => setTimeout(ok, [5000, 20000][tentativa])); }
       }
     }
-    histEstado = hist ? 'ok' : 'erro';
-    popularFiltro();
+    $('#entrada-arquivo').click();
+  }
+
+  // ---- atualização
+  async function atualizarAgora() {
+    if (fonte?.tipo === 'graph') { return atualizarGraph(true, true); }
+    if (fonte?.tipo === 'arquivo') { return usarHandle(fonte.handle, true); }
+    return abrirArquivo();
+  }
+  function atualizacaoAutomatica() {
+    clearInterval(timerAtualizacao);
+    timerAtualizacao = setInterval(() => {
+      if (document.hidden) { return; }
+      if (fonte?.tipo === 'graph') { atualizarGraph(false); }
+      else if (fonte?.tipo === 'arquivo') { lerHandleArquivo(fonte.handle).catch(() => {}); }
+    }, Math.max(1, Number(CFG.atualizarMinutos) || 15) * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && fonte?.tipo === 'arquivo') { lerHandleArquivo(fonte.handle).catch(() => {}); }
+    });
+  }
+
+  function semDados() {
+    mensagemAcoes('info', 'Para começar, clique em <b>Carregar planilha</b> e escolha o arquivo <b>kpis-bko.json</b> (OneDrive › Painel BKO, gerado pelo fluxo do Power Automate). Ele é atualizado sozinho, então o painel também se atualiza. Também dá para carregar a planilha <b>Controle de Contratos.xlsx</b> ou arrastar o arquivo para esta página.',
+      [['Carregar planilha', abrirArquivo]].concat(graphAtivo() ? [['Entrar com Microsoft', () => { fonte = { tipo: 'graph' }; atualizarGraph(true, true); }]] : []));
   }
 
   // ------------------------------------------------------------------ filtro de semestre
@@ -1055,17 +1248,6 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
     if (m) { renderizar(m); }
   }
 
-  async function atualizarAgora() {
-    if (!mcp) { return; }
-    if (histIdx && histEstado !== 'lendo') { carregarHistorico(histIdx, true); }
-    status('sync');
-    try { await mcp.invalidate(SERVIDOR, FERRAMENTA, ENTRADA); } catch { carregarUmaVez(); }
-  }
-
-  function semMcp() {
-    mensagem('erro', `Este painel lê a planilha com o seu login Microsoft pelo conector <b>Microsoft 365</b> do claude.ai. Abra-o pelo link do claude.ai, conectado à sua conta da Net Turbo. Enquanto isso, os mesmos indicadores estão na aba <b>KPIs Apresentação</b> da <a href="${LINK_PLANILHA}" target="_blank" rel="noopener">planilha Controle de Contratos</a>.`);
-  }
-
   // ------------------------------------------------------------------ cabeçalho / estado
   function status(tipo, quando) {
     $('#status-ponto').className = `ponto-status ${tipo}`;
@@ -1074,8 +1256,22 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
       const base = modeloAtual?.base?.match(/em ([\d/]+), (\d{2}:\d{2})/);
       $('#status-texto').textContent = `Lido ${quando.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')}`
         + (base ? ` · KPIs calculados ${base[1].slice(0, 5)} ${base[2]}` : '');
+      $('#status-texto').title = origemAtual ? `Fonte: ${origemAtual}` : '';
       $('#faixa').hidden = true;
     }
+  }
+  /** Faixa com vários botões: acoes = [[rótulo, função], …]. */
+  function mensagemAcoes(tipo, html, acoes) {
+    mensagem(tipo === 'info' ? 'info' : tipo, html);
+    const f = $('#faixa');
+    acoes.forEach(([rot, fn]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-mini';
+      b.textContent = rot;
+      b.addEventListener('click', fn);
+      f.appendChild(b);
+    });
   }
   function mensagem(tipo, html, rotuloBotao, acao) {
     const f = $('#faixa');
@@ -1309,23 +1505,23 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   async function gerarPpt() {
     const btn = $('#btn-ppt');
     if (!modeloAtual) { return mensagem('alerta', 'Aguarde a leitura da planilha terminar para gerar a apresentação.'); }
-    let dl = null;
-    try { dl = await window.claude.use('downloads'); } catch { dl = null; }
-    if (!dl) { return mensagem('erro', 'O download não está disponível nesta visualização. Abra o painel pelo claude.ai para gerar a apresentação.'); }
     btn.disabled = true;
     const rotulo = btn.textContent;
     btn.textContent = 'Gerando…';
     try {
       const { pptx, nomeArquivo } = window.GeradorPptBKO.gerar(window.PptxGenJS, modeloAtual, window.FUNDOS_BKO);
       const blob = await pptx.write({ outputType: 'blob' });
-      await dl.save({ filename: nomeArquivo, data: blob });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       mensagem('ok', `Apresentação <b>${esc(nomeArquivo)}</b> gerada com os números atuais da planilha (${esc(modeloAtual.periodo)})${filtroSel !== 'janela' ? '. O PowerPoint mensal usa sempre o mês de referência da planilha, não o período filtrado na tela' : ''}.`);
     } catch (e) {
-      const c = e?.code;
-      if (c === 'declined') { /* a pessoa cancelou o download */ }
-      else if (c === 'rate_limited') { mensagem('alerta', 'Já existe um download aguardando confirmação. Confirme ou feche e tente de novo.'); }
-      else if (['unavailable', 'not_granted', 'capability_disabled', 'capability_removed', 'extension_not_enabled'].includes(c)) { mensagem('erro', 'O download de arquivos não está disponível nesta visualização. Abra o painel pelo claude.ai.'); }
-      else { mensagem('erro', `Não foi possível gerar a apresentação: ${esc(e?.message || String(e))}`); }
+      mensagem('erro', `Não foi possível gerar a apresentação: ${esc(e?.message || String(e))}`);
     } finally {
       btn.disabled = false;
       btn.textContent = rotulo;
@@ -1361,6 +1557,8 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
   }
 
   async function iniciar() {
+    // janela de login da Microsoft (popup) voltando para esta página: a MSAL da janela principal conclui o login
+    if (window.opener && window.opener !== window && /[#&?](code|error)=/.test(location.hash + location.search)) { document.body.textContent = 'Concluindo o login…'; return; }
     menuLateral();
     $('#btn-ppt').addEventListener('click', gerarPpt);
     $('#link-planilha').href = LINK_PLANILHA;
@@ -1373,13 +1571,40 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
     $('#btn-tela').addEventListener('click', async () => {
       try { if (document.fullscreenElement) { await document.exitFullscreen(); } else { await document.documentElement.requestFullscreen(); } } catch { document.body.classList.toggle('apresentacao'); }
     });
-    mensagem('sync', 'Conectando ao Microsoft 365 e lendo a planilha Controle de Contratos…');
-    try { mcp = window.claude ? await window.claude.use('mcp') : null; } catch { mcp = null; }
-    if (!mcp) { return semMcp(); }
-    pararWatch = mcp.watchTool(SERVIDOR, FERRAMENTA, ENTRADA, aoReceber, {
-      cache: { staleTime: 10 * 60 * 1000, gcTime: 7 * 24 * 3600 * 1000 },
-      refetchInterval: 15 * 60 * 1000,
+    $('#btn-arquivo').addEventListener('click', abrirArquivo);
+    $('#entrada-arquivo').addEventListener('change', (e) => { const arq = e.target.files?.[0]; if (arq) { lerArquivoEnviado(arq); } e.target.value = ''; });
+    // arrastar e soltar o .xlsx em qualquer lugar da página
+    document.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); document.body.classList.add('soltando'); } });
+    document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) { document.body.classList.remove('soltando'); } });
+    document.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      document.body.classList.remove('soltando');
+      const item = [...(e.dataTransfer?.items || [])].find((x) => x.kind === 'file');
+      if (item?.getAsFileSystemHandle) {
+        try {
+          const h = await item.getAsFileSystemHandle();
+          if (h?.kind === 'file') { await guardarHandle(h); fonte = { tipo: 'arquivo', handle: h }; return lerHandleArquivo(h, true).catch((err) => falhaLeitura(err)); }
+        } catch { /* segue com o arquivo comum */ }
+      }
+      const arq = e.dataTransfer?.files?.[0];
+      if (arq) { lerArquivoEnviado(arq); }
     });
+
+    // 1) mostra na hora a última leitura guardada neste navegador
+    const cache = lerCache();
+    if (cache) {
+      try { aplicarTexto(cache.texto, cache.textoHist, new Date(cache.quando), cache.origem); } catch { /* leitura guardada inválida: ignora */ }
+    }
+    atualizacaoAutomatica();
+    // 2) fonte ao vivo: Microsoft 365 (se configurado) → arquivo lembrado → pedir o arquivo
+    if (graphAtivo()) {
+      fonte = { tipo: 'graph' };
+      return atualizarGraph(false);
+    }
+    const handle = window.showOpenFilePicker ? await lerHandle() : null;
+    if (handle) { return usarHandle(handle, false); }
+    if (!modeloAtual) { return semDados(); }
+    mensagemAcoes('info', `Mostrando a última leitura (${esc(cache.origem || 'planilha')}). Carregue a planilha de novo para atualizar.`, [['Carregar planilha', abrirArquivo]]);
   }
   window.ParserBKO && window.GraficosBKO ? iniciar() : document.addEventListener('DOMContentLoaded', iniciar);
 })();
