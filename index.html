@@ -202,6 +202,47 @@ body.apresentacao .principal { margin-left: 0; }
   body.menu-recolhido .lateral-logo img:not(.logo-mini), body.menu-recolhido .lateral-sub, body.menu-recolhido .menu span, body.menu-recolhido .lateral-rodape span { display: revert; }
   body.menu-recolhido .lateral-logo .logo-mini { display: none; }
 }
+
+/* ===== versão executiva: mais densa, fontes menores, menos moldura ===== */
+:root{--fundo:#0a1a14;--card:#0f261c;--plot:transparent;--borda:#1f4633;--grade:#1c3d2d;--suave:#b4d3c1;--apagado:#8fb3a0;--raio:8px;--lateral:198px;--lateral-recolhida:56px}
+body{font-size:12px;line-height:1.45}
+small{font-size:.9em}
+.lateral{background:#07140f}
+.lateral-logo{padding:14px 16px 6px;min-height:60px}.lateral-logo img{max-width:124px}
+.lateral-sub{padding:0 16px 10px;font-size:10px;letter-spacing:.3px;text-transform:none}
+.menu{padding:10px 8px;gap:1px}.menu a{font-size:11.5px;padding:7px 9px;gap:9px;border-radius:6px;border-left-width:2px}.menu a svg{width:15px;height:15px}
+.topo{padding:8px 20px;background:#0a1a14;border-bottom:1px solid var(--borda)}
+.topo h1{font-size:15px}.sub{font-size:11px}.status{font-size:10.5px}.ponto-status{width:7px;height:7px}
+#btn-menu{width:30px;height:30px;border-radius:6px}#btn-menu svg{width:16px;height:16px}
+.btn{font-size:11px;padding:5px 11px;border-radius:6px}
+.filtros{padding:7px 20px;gap:6px 10px;background:#0c2018}.filtros label{font-size:11px;font-weight:500}.filtros select{font-size:11px;padding:4px 7px;min-width:240px}.filtros .nota{flex-basis:260px}
+.faixa{padding:7px 20px;font-size:11.5px}.btn-mini{font-size:10.5px;padding:3px 9px}
+.lateral-rodape{padding:8px 8px 12px}.lateral-rodape a{font-size:11.5px;padding:7px 9px;gap:9px;border-radius:6px}.lateral-rodape a svg{width:15px;height:15px}
+main{padding:2px 20px 32px;max-width:1560px}
+html{scroll-padding-top:62px}
+.secao{padding-top:18px}
+.secao>h2{font-size:13.5px;margin-bottom:9px;padding:0 0 6px;border-left:0;border-bottom:1px solid var(--borda)}
+.grade-2,.grade-3{gap:12px}.grade-2+.painel,.grade-3+.grade-2,.painel+.grade-2{margin-top:12px}.espaco{height:12px}
+.painel{padding:11px 13px}.painel h3{font-size:12px;text-align:left;margin-bottom:6px}
+.g{min-height:0;border-radius:0}
+.analise{font-size:11px;margin-top:7px;line-height:1.5}.nota{font-size:10.5px}
+.grafico .eixo{font-size:9.5px}.grafico .rotulo{font-size:9.5px;font-weight:500}.grafico .grade{stroke-width:.7}
+.resumo{display:grid;gap:12px;grid-template-columns:5fr 6fr}
+.grupo{background:var(--card);border:1px solid var(--borda);border-radius:var(--raio);padding:10px 0 12px;min-width:0}
+.grupo h3{font-size:11px;font-weight:500;color:var(--suave);padding:0 14px 9px}
+.grupo .cards{gap:0;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.grupo .card{background:none;border:0;border-left:1px solid var(--borda);border-radius:0;padding:0 6px 0 11px;text-align:left}
+.grupo .card:first-child{border-left:0;padding-left:14px}
+.card-valor,body.apresentacao .card-valor{font-size:17px;font-weight:600;letter-spacing:-.2px}
+.card-rotulo{font-size:10.5px;line-height:1.35;margin-top:2px}.card-meta{font-size:9.5px;margin-top:4px;white-space:nowrap}.grafico .rotulo[fill="#06170f"]{fill:#06170f}
+.ajustes-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.ajustes-grade>.pilha{display:grid;gap:12px;align-content:space-between}
+table{font-size:11px;margin-top:4px}th,td{padding:4px 7px}td:first-child{white-space:nowrap}
+.tabela-det{padding:7px 13px;font-size:11.5px}.tooltip{font-size:11px;padding:5px 8px}.toast{font-size:11px}
+#governanca ul{margin:4px 0;padding-left:16px;font-size:11px}#governanca p{margin:4px 0}
+@media(max-width:1280px){.card-valor{font-size:16px}.resumo{grid-template-columns:1fr}}
+@media(max-width:960px){.filtros,.faixa{padding:7px 14px}.filtros select{min-width:0}.topo{padding:9px 14px}.topo h1{font-size:14px}main{padding:2px 12px 28px}.ajustes-grade{grid-template-columns:1fr}
+.grupo .cards{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.grupo .card{padding:0 14px}.grupo .card:nth-child(odd){border-left:0}}
+@media print{.lateral,.acoes,.filtros{display:none}.principal{margin-left:0}.topo{position:static}.painel,.grupo{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -665,7 +706,7 @@ function grafico(container, o) {
 function desenharGrafico(container, o) {
   container.innerHTML = '';
   const W = Math.max(280, container.clientWidth || 600);
-  const H = o.altura || 280;
+  const H = o.altura || 196;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', height: H, role: 'img', 'aria-label': o.titulo || 'gráfico', class: 'grafico' }, container);
   const fmt = o.fmt || ((v) => String(v));
   const fmt2 = o.fmt2 || fmt;
@@ -689,7 +730,7 @@ function desenharGrafico(container, o) {
   const catMaisLonga = Math.max(...o.cats.map((c) => String(c).length), 1);
   if (o.horizontal) {
     // --------- barras horizontais ---------
-    const margemE = Math.min(W * 0.42, 14 + catMaisLonga * 6.4);
+    const margemE = Math.min(W * 0.42, 12 + catMaisLonga * 5.5);
     const area = { x: margemE, y: 8, w: W - margemE - 54, h: H - 16 - legendaH };
     const faixa = area.h / n;
     const esp = Math.min(22, faixa * 0.7 / Math.max(1, barras.length));
@@ -706,7 +747,7 @@ function desenharGrafico(container, o) {
         const v = s.valores[i] || 0;
         const y = yc - (barras.length * esp) / 2 + j * esp;
         const w = Math.max(0, (v / e1.max) * area.w);
-        const r = el('rect', { x: area.x, y: y + 1, width: w, height: esp - 2, rx: 2, fill: s.cor, class: 'barra' }, svg);
+        const r = el('rect', { x: area.x, y: y + 2, width: w, height: esp - 4, rx: 1, fill: s.cor, class: 'barra' }, svg);
         r.addEventListener('mousemove', (ev) => mostrarDica(ev, `<b>${esc(c)}</b><br>${esc(s.nome)}: ${esc((s.fmt || fmt)(v))}`));
         r.addEventListener('mouseleave', esconderDica);
         if (s.rotulos !== false) { texto(svg, area.x + w + 5, y + esp / 2 + 3, (s.fmt || fmt)(v), { class: 'rotulo', 'text-anchor': 'start' }); }
@@ -715,10 +756,10 @@ function desenharGrafico(container, o) {
   } else {
     // --------- colunas / linhas ---------
     const rot = o.rotacionar ?? (n > 8 && catMaisLonga > 6) ? 1 : 0;
-    const linhasCat = rot ? 1 : Math.min(3, Math.ceil(catMaisLonga / Math.max(6, Math.floor((W - 100) / n / 6.4))));
-    const baseCat = rot ? Math.min(110, catMaisLonga * 5.2) : 10 + 13 * linhasCat;
-    const larguraEixo = o.ocultarEixo ? 10 : Math.max(36, Math.max(String(fmt(e1.max)).length, String(fmt(e1.passo)).length) * 6.6 + 12);
-    const larguraEixo2 = e2 ? Math.max(36, String(fmt2(e2.max)).length * 6.6 + 12) : 14;
+    const linhasCat = rot ? 1 : Math.min(3, Math.ceil(catMaisLonga / Math.max(6, Math.floor((W - 100) / n / 5.5))));
+    const baseCat = rot ? Math.min(110, catMaisLonga * 3.9 + 8) : 10 + 13 * linhasCat;
+    const larguraEixo = o.ocultarEixo ? 10 : Math.max(36, rot ? String(o.cats[0]).length * 4.3 - (W / n) * 0.3 : 0, Math.max(String(fmt(e1.max)).length, String(fmt(e1.passo)).length) * 5.6 + 12);
+    const larguraEixo2 = e2 ? Math.max(36, String(fmt2(e2.max)).length * 5.6 + 12) : 14;
     const area = { x: larguraEixo, y: 22, w: W - larguraEixo - larguraEixo2, h: H - 22 - baseCat - legendaH };
     const y2 = (v) => (combo ? area.y + area.h * (0.5 - 0.5 * (v / e2.max)) : area.y + area.h - (v / e2.max) * area.h);
     for (let v = 0; v <= e1.max + 1e-9; v += e1.passo) {
@@ -727,22 +768,24 @@ function desenharGrafico(container, o) {
       if (!o.ocultarEixo) { texto(svg, area.x - 6, y + 4, fmt(v), { class: 'eixo', 'text-anchor': 'end' }); }
     }
     if (e2) {
-      for (let v = 0; v <= e2.max + 1e-9; v += e2.passo) {
+      const pct2 = /%$/.test(fmt2(1)) && maxDe(sec) <= 1;
+      const salto = Math.max(1, Math.ceil(13 / (Math.abs(y2(0) - y2(e2.passo)) || 13)));
+      for (let v = 0; v <= (pct2 ? Math.min(1, e2.max) : e2.max) + 1e-9; v += e2.passo * salto) {
         texto(svg, area.x + area.w + 6, y2(v) + 4, fmt2(v), { class: 'eixo', 'text-anchor': 'start' });
       }
     }
     const faixa = area.w / n;
-    const esp = Math.min(46, (faixa * 0.72) / Math.max(1, barras.length));
+    const esp = Math.min(30, (faixa * 0.62) / Math.max(1, barras.length));
     const xc = (i) => area.x + faixa * i + faixa / 2;
     o.cats.forEach((c, i) => {
       const x = xc(i);
       const pularRotulo = n > 16 && i % Math.ceil(n / 16) !== 0;
       if (!pularRotulo) {
         if (rot) { texto(svg, x, area.y + area.h + 10, c, { class: 'eixo', 'text-anchor': 'end', transform: `rotate(-40 ${x} ${area.y + area.h + 10})` }); }
-        else { quebrar(svg, x, area.y + area.h + 16, String(c), Math.max(6, Math.floor(faixa / 6.4))); }
+        else { quebrar(svg, x, area.y + area.h + 16, String(c), Math.max(6, Math.floor(faixa / 5.5))); }
       }
       if (o.empilhado) {
-        const larg = Math.min(56, faixa * 0.6);
+        const larg = Math.min(34, faixa * 0.5);
         let acum = 0;
         barras.forEach((s) => {
           const v = s.valores[i] || 0;
@@ -773,10 +816,10 @@ function desenharGrafico(container, o) {
       const esc1 = s.eixo2 ? e2 : e1;
       const f = s.fmt || (s.eixo2 ? fmt2 : fmt);
       const pts = s.valores.map((v, i) => [xc(i), s.eixo2 ? y2(isFinite(v) ? v : 0) : area.y + area.h - ((isFinite(v) ? v : 0) / esc1.max) * area.h]);
-      el('polyline', { points: pts.map((p) => p.join(',')).join(' '), fill: 'none', stroke: s.cor, 'stroke-width': 2.4, 'stroke-dasharray': s.tracejada ? '6 5' : null }, svg);
+      el('polyline', { points: pts.map((p) => p.join(',')).join(' '), fill: 'none', stroke: s.cor, 'stroke-width': 1.7, 'stroke-dasharray': s.tracejada ? '6 5' : null }, svg);
       if (!s.tracejada) {
         pts.forEach(([x, y], i) => {
-          const c = el('circle', { cx: x, cy: y, r: 4.2, fill: s.cor, stroke: '#103826', 'stroke-width': 1.5, class: 'ponto' }, svg);
+          const c = el('circle', { cx: x, cy: y, r: 2.8, fill: s.cor, stroke: '#0f261c', 'stroke-width': 1.5, class: 'ponto' }, svg);
           c.addEventListener('mousemove', (ev) => mostrarDica(ev, `<b>${esc(o.cats[i])}</b><br>${esc(s.nome)}: ${esc(f(s.valores[i]))}`));
           c.addEventListener('mouseleave', esconderDica);
           if (s.rotulos !== false) { texto(svg, x, y - 9, f(s.valores[i]), { class: 'rotulo rotulo-linha', 'text-anchor': 'middle', fill: s.eixo2 ? CORES.cinzaClaro : null }); }
@@ -795,7 +838,7 @@ function quebrar(svg, x, y, s, maxCar) {
     if (u && (u + ' ' + p).length <= maxCar) { linhas[linhas.length - 1] = `${u} ${p}`; } else { linhas.push(p); }
   }
   const t = el('text', { x, y, class: 'eixo', 'text-anchor': 'middle' }, svg);
-  linhas.slice(0, 3).forEach((l, i) => { const ts = el('tspan', { x, dy: i ? 13 : 0 }, t); ts.textContent = l; });
+  linhas.slice(0, 3).forEach((l, i) => { const ts = el('tspan', { x, dy: i ? 11 : 0 }, t); ts.textContent = l; });
   return t;
 }
 
@@ -804,10 +847,10 @@ function legenda(svg, W, H, series) {
   let x = 0;
   const itens = series.map((s) => {
     const it = el('g', {}, g);
-    if (s.tipo === 'linha') { el('line', { x1: x, x2: x + 16, y1: 0, y2: 0, stroke: s.cor, 'stroke-width': 2.4, 'stroke-dasharray': s.tracejada ? '4 3' : null }, it); }
+    if (s.tipo === 'linha') { el('line', { x1: x, x2: x + 16, y1: 0, y2: 0, stroke: s.cor, 'stroke-width': 1.7, 'stroke-dasharray': s.tracejada ? '4 3' : null }, it); }
     else { el('rect', { x, y: -5, width: 12, height: 10, rx: 2, fill: s.cor }, it); }
     const t = texto(it, x + 20, 4, s.nome, { class: 'eixo' });
-    x += 28 + s.nome.length * 6.3;
+    x += 28 + s.nome.length * 5.4;
     return t;
   });
   g.setAttribute('transform', `translate(${Math.max(8, (W - x) / 2)} ${H - 10})`);
@@ -819,7 +862,7 @@ function rosca(container, o) {
   responsivo(container, () => {
     container.innerHTML = '';
     const W = Math.max(280, container.clientWidth || 400);
-    const H = o.altura || 260;
+    const H = o.altura || 200;
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', height: H, role: 'img', 'aria-label': o.titulo || 'gráfico de rosca', class: 'grafico' }, container);
     const total = o.valores.reduce((a, b) => a + (b || 0), 0) || 1;
     const R = Math.min(H / 2 - 14, W * 0.24);
@@ -834,7 +877,7 @@ function rosca(container, o) {
       const [x1, y1] = p(ang, R); const [x2, y2] = p(a2, R);
       const [x3, y3] = p(a2, R * 0.6); const [x4, y4] = p(ang, R * 0.6);
       const grande = a2 - ang > Math.PI ? 1 : 0;
-      const fatia = el('path', { d: `M${x1} ${y1} A${R} ${R} 0 ${grande} 1 ${x2} ${y2} L${x3} ${y3} A${R * 0.6} ${R * 0.6} 0 ${grande} 0 ${x4} ${y4}Z`, fill: o.cores[i % o.cores.length], stroke: '#103826', 'stroke-width': 1.5, class: 'barra' }, svg);
+      const fatia = el('path', { d: `M${x1} ${y1} A${R} ${R} 0 ${grande} 1 ${x2} ${y2} L${x3} ${y3} A${R * 0.6} ${R * 0.6} 0 ${grande} 0 ${x4} ${y4}Z`, fill: o.cores[i % o.cores.length], stroke: '#0f261c', 'stroke-width': 1.5, class: 'barra' }, svg);
       fatia.addEventListener('mousemove', (ev) => mostrarDica(ev, `<b>${esc(o.cats[i])}</b><br>${esc(o.fmt(v))}`));
       fatia.addEventListener('mouseleave', esconderDica);
       ang = a2;
@@ -1363,7 +1406,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
     const it = conferir(m);
     const nOk = it.filter((x) => x.ok).length;
     const fv = (v) => (Number.isInteger(v) ? fInt(v) : nf(2).format(v));
-    return `<details class="tabela-det" id="conferencia"${it.length - nOk ? ' open' : ''}><summary>Conferência de coerência entre gráficos e cards — ${nOk} de ${it.length} batem${it.length - nOk ? ` · ${it.length - nOk} com diferença explicada abaixo` : ''} (janela da planilha${m.ref ? ` · ${esc(m.ref)}` : ''})</summary>${tabela(['', 'Verificação', 'Valor A', 'Valor B', 'Observação'], it.map((x) => [x.ok ? '✔' : '⚠', x.nome, fv(x.a), fv(x.b), x.ok ? '' : x.obs]))}</details>`;
+    return `<details class="tabela-det" id="conferencia"><summary>Conferência de coerência entre gráficos e cards — ${nOk} de ${it.length} batem${it.length - nOk ? ` · ${it.length - nOk} com diferença explicada abaixo` : ''} (janela da planilha${m.ref ? ` · ${esc(m.ref)}` : ''})</summary>${tabela(['', 'Verificação', 'Valor A', 'Valor B', 'Observação'], it.map((x) => [x.ok ? '✔' : '⚠', x.nome, fv(x.a), fv(x.b), x.ok ? '' : x.obs]))}</details>`;
   }
   function notaEnvDia(m) {
     const p = m.produtividade;
@@ -1395,24 +1438,21 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
     const per = m.filtrado ? `(janela da planilha: ${janela})` : '(semestre)';
     const refTxt = m.filtrado ? `(${m.ref} · mês de referência da planilha)` : `(${m.ref})`;
     const h = [];
-    h.push(`<section id="visao" class="secao"><h2>Visão geral <small>· ${esc(m.periodo)}</small></h2><div class="cards">${m.cards.map((c) => {
+    h.push(`<section id="visao" class="secao"><h2>Visão geral <small>· ${esc(m.periodo)}</small></h2><div class="resumo">${[['Volume no semestre', (c) => !/SLA|^Retorno (Comercial|C)|protocolo/.test(c.rotulo)], ['Prazos no semestre', (c) => /SLA|^Retorno (Comercial|C)|protocolo/.test(c.rotulo)]].map(([t, f]) => { const cs = m.cards.filter(f); return `<div class="grupo"><h3>${t}</h3><div class="cards" style="--n:${cs.length}">${cs.map((c) => {
       const alerta = /SLA envio Comercial/.test(c.rotulo) ? window.ParserBKO.tempo(c.valor) > 1 / 24 : /SLA envio C\.S\./.test(c.rotulo) ? window.ParserBKO.tempo(c.valor) > 8 / 24 : /protocolo/.test(c.rotulo) ? window.ParserBKO.tempo(c.valor) > 4 / 24 : null;
-      return `<div class="card${alerta ? ' card-alerta' : ''}"><div class="card-valor">${esc(cardValor(c.valor))}</div><div class="card-rotulo">${esc(pt(c.rotulo))}</div>${alerta == null ? '' : `<div class="card-meta">${alerta ? '⚠ acima da meta' : '✔ dentro da meta'}</div>`}</div>`;
-    }).join('')}</div></section>`);
-    h.push(`<section id="validacao" class="secao"><h2>Validação de Contratos e Auditorias</h2><div class="grade-2">
+      return `<div class="card${alerta ? ' card-alerta' : ''}"><div class="card-valor">${esc(cardValor(c.valor))}</div><div class="card-rotulo">${esc(pt(c.rotulo).replace(/ no semestre/, '').replace(' (R$)', ''))}</div>${alerta == null ? '' : `<div class="card-meta">${alerta ? '⚠ acima da meta' : '✔ dentro da meta'}</div>`}</div>`;
+    }).join('')}</div></div>`; }).join('')}</div></section>`);
+    h.push(`<section id="validacao" class="secao"><h2>Validação de Contratos e Auditorias</h2><div class="grade-3">
       ${painel('SLA de Envios – Comercial (meta 1h)', 'g-slaCom', analise(m.slaCom?.texto))}
-      ${painel('SLA de Envios – C.S. (meta 8h)', 'g-slaCs', analise(m.slaCs?.texto))}
       ${painel('Tarefas BKO – Comercial (meta 1h)', 'g-tarCom', notaTarefas(m.tarefasCom, 'Comercial', m))}
-      ${painel('Tarefas BKO – C.S. (meta 8h)', 'g-tarCs', notaTarefas(m.tarefasCs, 'C.S.', m))}
       ${painel('Tempo de retorno – Comercial', 'g-retCom', analise(m.retCom?.texto))}
+      ${painel('SLA de Envios – C.S. (meta 8h)', 'g-slaCs', analise(m.slaCs?.texto))}
+      ${painel('Tarefas BKO – C.S. (meta 8h)', 'g-tarCs', notaTarefas(m.tarefasCs, 'C.S.', m))}
       ${painel('Tempo de retorno – C.S.', 'g-retCs', analise(m.retCs?.texto))}</div>
       <details class="tabela-det"><summary>Tabela – SLA e retorno por mês</summary>${m.slaCom && m.slaCs && m.retCom && m.retCs ? tabela(['Mês', 'SLA Com.', 'Envios Com.', '% meta Com.', 'SLA C.S.', 'Envios C.S.', '% meta C.S.', 'Retorno Com.', 'Retorno C.S.'],
         [...L.map((r, i) => [r, fHM(m.slaCom.meses[i].tm), fInt(m.slaCom.meses[i].envios), fPct(m.slaCom.meses[i].pctMeta), fHM(m.slaCs.meses[i].tm), fInt(m.slaCs.meses[i].envios), fPct(m.slaCs.meses[i].pctMeta), fHM(m.retCom.meses[i].tm), fHM(m.retCs.meses[i].tm)]),
           ['Semestre', fHM(m.slaCom.periodo.tm), fInt(m.slaCom.periodo.envios), fPct(m.slaCom.periodo.pctMeta), fHM(m.slaCs.periodo.tm), fInt(m.slaCs.periodo.envios), fPct(m.slaCs.periodo.pctMeta), fHM(m.retCom.periodo.tm), fHM(m.retCs.periodo.tm)]], true) : ''}</details></section>`);
-    h.push(`<section id="ajustes" class="secao"><h2>Ajustes Contratuais (Pré-venda)</h2><div class="grade-2">
-      ${painel('Progressão – Envios × Retrabalhos', 'g-retrabalho', analise(m.retrabalho?.texto))}
-      ${painel(`Volume de retornos por Squad <small>${refTxt}</small>`, 'g-squads', analise(m.squads?.texto))}</div>
-      <div class="espaco"></div>${painel(`Ajustes contratuais <small>${refTxt}</small>`, 'g-ajustes', analise(m.ajustes?.texto))}</section>`);
+    h.push(`<section id="ajustes" class="secao"><h2>Ajustes Contratuais (Pré-venda)</h2><div class="ajustes-grade">${painel(`Ajustes contratuais <small>${refTxt}</small>`, 'g-ajustes', analise(m.ajustes?.texto))}<div class="pilha">${painel('Progressão – Envios × Retrabalhos', 'g-retrabalho', analise(m.retrabalho?.texto))}${painel(`Volume de retornos por Squad <small>${refTxt}</small>`, 'g-squads', analise(m.squads?.texto))}</div></div></section>`);
     h.push(`<section id="newadds" class="secao"><h2>Cadastro de New Adds (Novos CNPJs)</h2><div class="grade-3">
       ${painel('Progressão mensal', 'g-newAdds', analise(m.newAdds?.texto))}
       ${painel(`Cadastros por colaborador <small>${per}</small>`, 'g-naColab')}
@@ -1432,13 +1472,7 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
       ${painel('SLA venda → protocolo', 'g-prot', analise(m.protocolo?.texto))}
       ${painel(`Protocolos fora do SLA por colaborador <small>${refTxt}</small>`, 'g-protColab')}</div>
       <details class="tabela-det"><summary>Protocolos com maior tempo (fora do SLA) – mês de referência</summary>${m.protTop.length ? tabela(['Tempo útil', 'Protocolo · Cliente · Venda · Aberto por · Vendedor'], m.protTop.map((x) => [x.tempo, x.detalhe])) : '<p class="vazio">Nenhum protocolo fora do SLA no mês.</p>'}</details></section>`);
-    h.push(`<section id="declines" class="secao"><h2>Declínes de projetos</h2><div class="grade-2">
-      ${painel('Declínios aplicados por mês', 'g-decMes', analise(m.declinesMes?.texto))}
-      ${painel(`Declínes por abordagem <small>${per}</small>`, 'g-decAbord')}
-      ${painel(`Declínes por motivo <small>${per}</small>`, 'g-decMotPer')}
-      ${painel(`Declínes por motivo <small>${refTxt}</small>`, 'g-decMotRef')}
-      ${painel(`Áreas de atuação <small>${per}</small>`, 'g-decAreas')}
-      <article class="painel"><h3>Maiores declínes do mês de referência</h3>${m.decTop.length ? tabela(['Valor', 'Cliente · Motivo · Data da venda'], m.decTop.map((x) => [pt(x.valor), x.detalhe])) : '<p class="vazio">Sem declínes no mês.</p>'}</article></div></section>`);
+    h.push(`<section id="declines" class="secao"><h2>Declínes de projetos</h2><div class="grade-3">${painel('Declínios aplicados por mês', 'g-decMes', analise(m.declinesMes?.texto))}${painel(`Declínes por abordagem <small>${per}</small>`, 'g-decAbord')}${painel(`Áreas de atuação <small>${per}</small>`, 'g-decAreas')}</div><div class="espaco"></div><div class="grade-2">${painel(`Declínes por motivo <small>${per}</small>`, 'g-decMotPer')}${painel(`Declínes por motivo <small>${refTxt}</small>`, 'g-decMotRef')}</div><div class="espaco"></div><article class="painel"><h3>Maiores declínes do mês de referência</h3>${m.decTop.length ? tabela(['Valor', 'Cliente · Motivo · Data da venda'], m.decTop.map((x) => [pt(x.valor), x.detalhe])) : '<p class="vazio">Sem declínes no mês.</p>'}</article></section>`);
     const avisos = [...m.avisos.map((a) => `⚠ ${a}`), ...m.avisosBase.map(pt), ...(m.semSquad ? [`Responsáveis sem squad: ${m.semSquad}`] : [])];
     h.push(`<section id="governanca" class="secao"><h2>Plano de ação e avisos</h2><div class="grade-2">
       <article class="painel"><h3>Plano de ação (${esc(m.ref)})</h3><p>${esc(m.pda || '—')}</p><p class="nota">Registre na aba <b>KPIs Comentários</b> (bloco PDA).</p></article>
@@ -1469,35 +1503,35 @@ window.GraficosBKO = { grafico, rosca, CORES, PALETA_ROSCA };
         { nome: 'Retornos (transições)', valores: s.map((x) => x.retornos), cor: CORES.azul },
         { nome: 'TM de retorno', valores: s.map((x) => x.tm), cor: CORES.cinzaClaro, tipo: 'linha', eixo2: true }] });
     }
-    if (m.ajustes) { g('g-ajustes', { cats: m.ajustes.itens.map((x) => x.nome), horizontal: true, altura: 560, fmt: fInt, legenda: false, series: [{ nome: 'Qtd', valores: m.ajustes.itens.map((x) => x.qtd), cor: CORES.verde }] }); }
+    if (m.ajustes) { g('g-ajustes', { cats: m.ajustes.itens.map((x) => x.nome), horizontal: true, altura: 470, fmt: fInt, legenda: false, series: [{ nome: 'Qtd', valores: m.ajustes.itens.map((x) => x.qtd), cor: CORES.verde }] }); }
     if (m.newAdds) { g('g-newAdds', { cats: m.newAdds.rotulos, fmt: fInt, series: [{ nome: 'Novos CNPJs', valores: m.newAdds.meses.map((x) => x.qtd), cor: CORES.verde }] }); }
     g('g-naColab', { cats: m.naColab.map((x) => x.nome), horizontal: true, fmt: fInt, legenda: false, series: [{ nome: 'Cadastros', valores: m.naColab.map((x) => x.qtd), cor: CORES.verde }] });
-    g('g-naInsig', { cats: m.naInsig.map((x) => x.nome), horizontal: true, fmt: fInt, legenda: false, altura: 320, series: [{ nome: 'Qtd', valores: m.naInsig.map((x) => x.qtd), cor: CORES.verde }] });
+    g('g-naInsig', { cats: m.naInsig.map((x) => x.nome), horizontal: true, fmt: fInt, legenda: false, altura: 196, series: [{ nome: 'Qtd', valores: m.naInsig.map((x) => x.qtd), cor: CORES.verde }] });
     if (m.solicitacoes) { g('g-sol', { cats: m.solicitacoes.rotulos, fmt: fInt, series: [{ nome: 'Solicitações', valores: m.solicitacoes.meses.map((x) => x.qtd), cor: CORES.verde }] }); }
     g('g-solMes', { cats: m.solColab.map((x) => x.nome), horizontal: true, fmt: fInt, legenda: false, series: [{ nome: `Volume ${m.ref}`, valores: m.solColab.map((x) => x.ref), cor: CORES.azul }] });
     g('g-solPer', { cats: m.solColab.map((x) => x.nome), horizontal: true, fmt: fInt, legenda: false, series: [{ nome: 'Volume do semestre', valores: m.solColab.map((x) => x.periodo), cor: CORES.verde }] });
     const ec = document.getElementById('g-cat');
     if (ec) { rosca(ec, { cats: m.categorias.map((x) => x.nome), valores: m.categorias.map((x) => x.pct), cores: PALETA_ROSCA, fmt: (v) => fPct(v, 1) }); }
     g('g-areas', { cats: m.areas.map((x) => x.nome), fmt: (v) => fPct(v), legenda: false, series: [{ nome: '% do semestre', valores: m.areas.map((x) => x.pct), cor: CORES.verde, tipo: 'linha' }] });
-    g('g-motMes', { cats: m.motivos.map((x) => x.nome), fmt: fInt, legenda: false, rotacionar: true, altura: 320, series: [{ nome: `Mês ref. ${m.ref}`, valores: m.motivos.map((x) => x.ref), cor: CORES.verde }] });
-    g('g-motPer', { cats: m.motivos.map((x) => x.nome), fmt: fInt, legenda: false, rotacionar: true, altura: 320, series: [{ nome: 'Semestre', valores: m.motivos.map((x) => x.periodo), cor: CORES.verde }] });
+    g('g-motMes', { cats: m.motivos.map((x) => x.nome), fmt: fInt, legenda: false, rotacionar: true, altura: 224, series: [{ nome: `Mês ref. ${m.ref}`, valores: m.motivos.map((x) => x.ref), cor: CORES.verde }] });
+    g('g-motPer', { cats: m.motivos.map((x) => x.nome), fmt: fInt, legenda: false, rotacionar: true, altura: 224, series: [{ nome: 'Semestre', valores: m.motivos.map((x) => x.periodo), cor: CORES.verde }] });
     if (m.produtividade) {
       const d = m.produtividade.dias;
       const md = m.produtividade.diasUteis ? d.reduce((t, x) => t + x.envios, 0) / m.produtividade.diasUteis : null;
       const ms = m.produtividade.diasUteis ? d.reduce((t, x) => t + x.solicitacoes, 0) / m.produtividade.diasUteis : null;
       const linhaMedia = (v) => (v ? [{ nome: `Média por dia útil (${nf(1).format(v)})`, valores: d.map(() => v), cor: CORES.cinzaClaro, tipo: 'linha', tracejada: true, rotulos: false }] : []);
-      g('g-envDia', { cats: d.map((x) => x.dia), fmt: fInt, altura: 300, empilhado: true, total: true, series: (m.produtividade.separado
+      g('g-envDia', { cats: d.map((x) => x.dia), fmt: fInt, altura: 210, empilhado: true, total: true, series: (m.produtividade.separado
         ? [{ nome: 'Envios Comercial', valores: d.map((x) => x.envCom), cor: CORES.verde, rotulos: false }, { nome: 'Envios C.S.', valores: d.map((x) => x.envCs), cor: CORES.azul, rotulos: false }]
         : [{ nome: 'Total de envios', valores: d.map((x) => x.envios), cor: CORES.verde, rotulos: false }]).concat(linhaMedia(md)) });
-      g('g-prod', { cats: d.map((x) => x.dia), fmt: fInt, altura: 300, empilhado: true, total: true, series: [{ nome: 'Solicitações abertas', valores: d.map((x) => x.solicitacoes), cor: CORES.laranja, rotulos: false }].concat(linhaMedia(ms)) });
+      g('g-prod', { cats: d.map((x) => x.dia), fmt: fInt, altura: 210, empilhado: true, total: true, series: [{ nome: 'Solicitações abertas', valores: d.map((x) => x.solicitacoes), cor: CORES.laranja, rotulos: false }].concat(linhaMedia(ms)) });
     }
     if (m.protocolo) { g('g-prot', { cats: m.protocolo.rotulos, tempo: true, fmt: fHM, series: [{ nome: 'Tempo médio venda → protocolo', valores: m.protocolo.meses.map((x) => x.tm), cor: CORES.laranja, tipo: 'linha' }, { nome: 'Meta (4h)', valores: m.protocolo.meses.map((x) => x.meta), cor: CORES.cinza, tipo: 'linha', tracejada: true, rotulos: false }] }); }
     g('g-protColab', { cats: m.protColab.map((x) => x.nome), horizontal: true, fmt: fInt, series: [{ nome: 'Fora do SLA', valores: m.protColab.map((x) => x.fora), cor: CORES.laranja }] });
     if (m.declinesMes) { g('g-decMes', { cats: m.declinesMes.rotulos, fmt: fBRLk, series: [{ nome: 'Valor declinado', valores: m.declinesMes.meses.map((x) => x.valor), cor: CORES.verde }] }); }
     g('g-decAbord', { cats: m.decAbord.map((x) => x.nome), fmt: fBRLk, legenda: false, series: [{ nome: 'Valor', valores: m.decAbord.map((x) => x.valor), cor: CORES.verde }] });
     const mc = m.decMotivos.map((x) => x.nome);
-    g('g-decMotPer', { cats: mc, fmt: fBRLk, fmt2: fInt, rotacionar: true, altura: 320, series: [{ nome: 'Valor', valores: m.decMotivos.map((x) => x.valorPeriodo), cor: CORES.verde }, { nome: 'Qtd', valores: m.decMotivos.map((x) => x.qtdPeriodo), cor: CORES.cinzaClaro, tipo: 'linha', eixo2: true }] });
-    g('g-decMotRef', { cats: mc, fmt: fBRLk, fmt2: fInt, rotacionar: true, altura: 320, series: [{ nome: 'Valor', valores: m.decMotivos.map((x) => x.valorRef), cor: CORES.verde }, { nome: 'Qtd', valores: m.decMotivos.map((x) => x.qtdRef), cor: CORES.cinzaClaro, tipo: 'linha', eixo2: true }] });
+    g('g-decMotPer', { cats: mc, fmt: fBRLk, fmt2: fInt, rotacionar: true, altura: 224, series: [{ nome: 'Valor', valores: m.decMotivos.map((x) => x.valorPeriodo), cor: CORES.verde }, { nome: 'Qtd', valores: m.decMotivos.map((x) => x.qtdPeriodo), cor: CORES.cinzaClaro, tipo: 'linha', eixo2: true }] });
+    g('g-decMotRef', { cats: mc, fmt: fBRLk, fmt2: fInt, rotacionar: true, altura: 224, series: [{ nome: 'Valor', valores: m.decMotivos.map((x) => x.valorRef), cor: CORES.verde }, { nome: 'Qtd', valores: m.decMotivos.map((x) => x.qtdRef), cor: CORES.cinzaClaro, tipo: 'linha', eixo2: true }] });
     g('g-decAreas', { cats: m.decAreas.map((x) => x.nome), fmt: fInt, legenda: false, rotacionar: true, series: [{ nome: 'Qtd', valores: m.decAreas.map((x) => x.qtd), cor: CORES.azulClaro, tipo: 'linha' }] });
   }
 

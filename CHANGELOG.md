@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 2026-12-30 — Layout executivo (develop)
+- Fontes menores, cabeçalho e menu mais compactos, bordas discretas; identidade Net Turbo (verde, Poppins, logo) mantida.
+- Cards da visão geral agrupados em duas faixas: Volume e Prazos.
+- Gráficos mais baixos e lado a lado (Comercial em cima, C.S. embaixo); quadro de ajustes ao lado de retrabalho e squads.
+- Eixo secundário sem rótulos sobrepostos nem acima de 100%; rótulos inclinados não são mais cortados à esquerda.
+- Tabela de conferência começa recolhida. Folha de impressão sem menu e botões.
+- Leitura da planilha, filtros, regras de negócio e PowerPoint inalterados.
+
 ## 2026-12-07 — Arquivo leve via Power Automate (develop)
 - Office Script `power-automate/exportar-kpis.ts` exporta só as abas KPIs Apresentação e KPI_Historico (valores + formatos) em JSON.
 - Fluxo "Painel BKO - Exportar KPIs" criado e testado (a cada 15 min; regrava o mesmo arquivo em OneDrive › Painel BKO).
